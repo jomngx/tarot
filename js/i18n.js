@@ -70,6 +70,16 @@ export const TRANSLATIONS = {
     awaitingAI: 'Awaiting AI interpretation...',
     aiRequiredBadge: 'Classic Mode',
     spreadNames: { 1: 'Single Arcana', 3: 'Threefold Path', 10: 'Celtic Cross' },
+    positions: {
+      1: ['The Heart of the Answer'],
+      3: ['Roots & Past', 'Present Moment', 'Emerging Horizon'],
+      10: [
+        '1. The Present', '2. The Crossing', '3. The Foundation', '4. Recent Past', '5. Crowning Potential',
+        '6. Near Future', '7. Your Stance', '8. Environment', '9. Hopes & Fears', '10. Final Outcome'
+      ]
+    },
+    arcanaLabel: { Major: 'Major', Minor: 'Minor' },
+    clarifierTag: 'Clarifier',
     cardWord: 'Card',
     cardsWord: 'Cards',
     drawPrefix: 'Draw'
@@ -141,6 +151,16 @@ export const TRANSLATIONS = {
     awaitingAI: 'Đang chờ AI luận giải...',
     aiRequiredBadge: 'Chế Độ Cơ Bản',
     spreadNames: { 1: '1 Lá Đơn', 3: 'Tam Giác Thời Gian', 10: 'Celtic Cross' },
+    positions: {
+      1: ['Trọng Tâm Câu Trả Lời'],
+      3: ['Quá Khứ & Cội Nguồn', 'Hiện Tại', 'Tương Lai Gần'],
+      10: [
+        '1. Hiện Tại', '2. Thử Thách / Giao Điểm', '3. Nền Tảng Sâu Xa', '4. Quá Khứ Gần', '5. Tiềm Năng Cao Nhất',
+        '6. Tương Lai Gần', '7. Tâm Thế Của Bạn', '8. Môi Trường Xung Quanh', '9. Hy Vọng & Lo Âu', '10. Kết Cục Tổng Thể'
+      ]
+    },
+    arcanaLabel: { Major: 'Ẩn Chính', Minor: 'Ẩn Phụ' },
+    clarifierTag: 'Lá Làm Rõ',
     cardWord: 'Lá',
     cardsWord: 'Lá',
     drawPrefix: 'Chọn'

@@ -1,10 +1,10 @@
 // Free Cloudflare Worker micro-backend for Arcana Tarot
-// Keeps GEMINI_API_KEY and FAMILY_PASSCODE 100% secret (never in GitHub or browser).
+// Supports Groq (free tier, works globally with no geo-block) OR Google Gemini.
 //
 // Cloudflare Secrets to add in Worker Settings -> Variables and Secrets:
-//   1. GEMINI_API_KEY   = your free Google AI Studio key
+//   1. GROQ_API_KEY     = free key from console.groq.com (recommended if Gemini is geo-blocked)
+//      (or GEMINI_API_KEY = free key from aistudio.google.com)
 //   2. FAMILY_PASSCODE  = your secret passcode for your wife/family
-//   3. ALLOWED_ORIGIN   = (optional) e.g. https://jomngx.github.io
 
 export default {
   async fetch(request, env) {
@@ -39,6 +39,34 @@ export default {
         return json({ error: 'Missing prompt.' }, 400, corsHeaders);
       }
 
+      // Prefer Groq if configured (works globally on free tier with no region block)
+      if (env.GROQ_API_KEY) {
+        const groqModel = env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+        const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${env.GROQ_API_KEY}`
+          },
+          body: JSON.stringify({
+            model: groqModel,
+            temperature: 0.75,
+            response_format: { type: 'json_object' },
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: userPrompt }
+            ]
+          })
+        });
+        const groqData = await groqRes.json();
+        if (!groqRes.ok) {
+          return json({ error: groqData?.error?.message || 'Groq API error' }, groqRes.status, corsHeaders);
+        }
+        const text = groqData?.choices?.[0]?.message?.content || '';
+        return json({ text }, 200, corsHeaders);
+      }
+
+      // Fallback: Google Gemini
       const model = env.GEMINI_MODEL || 'gemini-flash-latest';
       const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
       const geminiRes = await fetch(geminiUrl, {

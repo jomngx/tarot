@@ -216,6 +216,10 @@ function renderPickStage() {
   buildIrregularSpread(els.spreadTrack, state.shuffledDeck, handleMainCardPick);
 }
 
+function getPosTitle(mode, idx) {
+  return TRANSLATIONS[state.lang]?.positions?.[mode]?.[idx] || SPREADS[mode]?.positions?.[idx]?.title || `${t('cardWord')} ${idx + 1}`;
+}
+
 function updatePickProgress() {
   const spread = SPREADS[state.mode];
   els.pickProgress.textContent = `${state.drawnCards.length} / ${spread.count}`;
@@ -223,8 +227,9 @@ function updatePickProgress() {
   spread.positions.forEach((pos, idx) => {
     const chip = document.createElement('span');
     const drawn = state.drawnCards[idx];
+    const posTitle = getPosTitle(state.mode, idx);
     chip.className = `pick-slot${drawn ? ' filled' : ''}`;
-    chip.textContent = drawn ? `${pos.title}: ${drawn.card.name}` : pos.title;
+    chip.textContent = drawn ? `${posTitle}: ${drawn.card.name}` : posTitle;
     els.pickSlots.appendChild(chip);
   });
 }
@@ -249,7 +254,7 @@ function handleMainCardPick(card, deckIndex) {
   });
 
   // Immediately show & flip the drawn card right below the spread
-  const posTitle = spread.positions[idx]?.title || `${t('cardWord')} ${idx + 1}`;
+  const posTitle = getPosTitle(state.mode, idx);
   els.liveDrawnGrid.classList.remove('hidden');
   const liveItem = document.createElement('div');
   liveItem.className = 'live-drawn-item';
@@ -293,6 +298,8 @@ function createCardElement(item, posTitle, idx) {
 
   const keywords = reversed ? card.reversedKeywords : card.uprightKeywords;
   const tradMeaning = reversed ? card.reversedMeaning : card.uprightMeaning;
+  const arcanaText = t('arcanaLabel')[card.arcana] || card.arcana;
+  const showEnglishTrad = state.lang === 'en';
 
   wrapper.innerHTML = `
     <div class="card-pos-label">${posTitle}</div>
@@ -300,7 +307,7 @@ function createCardElement(item, posTitle, idx) {
       <div class="card-flip-inner">
         <div class="card-face card-face-back">✦</div>
         <div class="card-face card-face-front ${reversed ? 'is-reversed' : ''}">
-          <div class="card-roman">${card.roman} · ${card.arcana}</div>
+          <div class="card-roman">${card.roman} · ${arcanaText}</div>
           <div class="card-art-wrap">${getCardArtSVG(card)}</div>
           <div class="card-title-bar">${card.name}</div>
         </div>
@@ -310,10 +317,12 @@ function createCardElement(item, posTitle, idx) {
       <strong>${card.name}</strong>
       <span class="orientation-tag ${reversed ? 'reversed' : ''}">${reversed ? t('reversed') : t('upright')}</span>
     </div>
-    <div class="card-keywords">
-      ${keywords.map((k) => `<span class="kw-chip">${k}</span>`).join('')}
-    </div>
-    <p class="card-trad-meaning">${tradMeaning}</p>
+    ${showEnglishTrad ? `
+      <div class="card-keywords">
+        ${keywords.map((k) => `<span class="kw-chip">${k}</span>`).join('')}
+      </div>
+      <p class="card-trad-meaning">${tradMeaning}</p>
+    ` : ''}
     <p class="card-ai-meaning" data-ai-card="${idx}"><em>${t('awaitingAI')}</em></p>
   `;
 
@@ -335,7 +344,7 @@ async function revealReading() {
   els.drawnCardsGrid.innerHTML = '';
 
   state.drawnCards.forEach((item, idx) => {
-    const posTitle = spread.positions[idx]?.title || `${t('cardWord')} ${idx + 1}`;
+    const posTitle = getPosTitle(state.mode, idx);
     els.drawnCardsGrid.appendChild(createCardElement(item, posTitle, idx));
   });
 
@@ -421,11 +430,13 @@ async function renderClarifierResult(cQuestion, card, reversed) {
       </div>
     </div>
     <div>
-      <div class="card-pos-label">Clarifier · “${cQuestion}”</div>
+      <div class="card-pos-label">${t('clarifierTag')} · “${cQuestion}”</div>
       <h4 style="margin:6px 0;">${card.name} <span class="orientation-tag ${reversed ? 'reversed' : ''}">${reversed ? t('reversed') : t('upright')}</span></h4>
-      <div class="card-keywords" style="margin-bottom:10px;">
-        ${keywords.map((k) => `<span class="kw-chip">${k}</span>`).join('')}
-      </div>
+      ${state.lang === 'en' ? `
+        <div class="card-keywords" style="margin-bottom:10px;">
+          ${keywords.map((k) => `<span class="kw-chip">${k}</span>`).join('')}
+        </div>
+      ` : ''}
       <p class="synthesis-body" data-clarifier-body>
         <span class="ai-loading"><span class="spinner"></span><span>${t('clarifierLoading')}</span></span>
       </p>
