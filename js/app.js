@@ -1,29 +1,30 @@
 import { FULL_DECK } from './deck.js';
 import { SPREADS, getCardArtSVG } from './spreads.js';
 import { fisherYatesShuffle, playShuffleAnimation } from './shuffle.js';
+import { TRANSLATIONS, getSavedLang, saveLang } from './i18n.js';
 import {
   PROVIDERS,
   getSavedAccount,
   saveAccount,
   clearAccount,
-  startOpenRouterOAuth,
-  handleOAuthCallbackIfPresent,
   generateTarotReading,
   generateClarifierReading
 } from './ai.js';
 
 const state = {
+  lang: getSavedLang(),
   question: '',
   mode: 3,
   allowReversed: true,
   shuffledDeck: [],
-  drawnCards: [], // { card, reversed, deckIndex }
-  clarifiers: [], // { question, card, reversed, interpretation }
+  drawnCards: [],
+  clarifiers: [],
   poppedCardEl: null,
   pendingActionAfterAuth: null
 };
 
 const els = {
+  btnLang: document.getElementById('btn-lang'),
   btnAccount: document.getElementById('btn-account'),
   accountDot: document.getElementById('account-dot'),
   accountLabel: document.getElementById('account-label'),
@@ -65,18 +66,42 @@ const els = {
 
   modalAccount: document.getElementById('modal-account'),
   btnCloseModal: document.getElementById('btn-close-modal'),
-  btnOpenRouterOAuth: document.getElementById('btn-openrouter-oauth'),
   providerSelect: document.getElementById('provider-select'),
-  customEndpointField: document.getElementById('custom-endpoint-field'),
-  customEndpointInput: document.getElementById('custom-endpoint-input'),
   modelSelect: document.getElementById('model-select'),
-  customModelInput: document.getElementById('custom-model-input'),
   apikeyInput: document.getElementById('apikey-input'),
   accountError: document.getElementById('account-error'),
   btnDisconnectAccount: document.getElementById('btn-disconnect-account'),
   btnSaveAccount: document.getElementById('btn-save-account'),
   btnSkipAI: document.getElementById('btn-skip-ai')
 };
+
+function t(key) {
+  return TRANSLATIONS[state.lang]?.[key] ?? TRANSLATIONS.en[key] ?? key;
+}
+
+function applyLanguage() {
+  document.documentElement.lang = state.lang;
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.getAttribute('data-i18n');
+    if (key) el.textContent = t(key);
+  });
+  els.questionInput.placeholder = t('questionPlaceholder');
+  els.clarifierInput.placeholder = t('clarifierPlaceholder');
+  els.apikeyInput.placeholder = t('apiKeyPlaceholder');
+
+  document.querySelectorAll('[data-lang-opt]').forEach((el) => {
+    el.classList.toggle('active', el.getAttribute('data-lang-opt') === state.lang);
+  });
+
+  refreshAccountUI();
+
+  if (!els.sectionPick.classList.contains('hidden')) {
+    const spread = SPREADS[state.mode];
+    const word = spread.count > 1 ? t('cardsWord') : t('cardWord');
+    els.pickTitle.textContent = `${t('spreadNames')[state.mode]} — ${t('drawPrefix')} ${spread.count} ${word}`;
+    els.pickInstruction.textContent = isTouchDevice() ? t('pickHintTouch') : t('pickHintMouse');
+  }
+}
 
 function isTouchDevice() {
   return window.matchMedia('(hover: none)').matches || 'ontouchstart' in window;
@@ -90,42 +115,33 @@ function showSection(name) {
   els.btnNewReading.classList.toggle('hidden', name === 'ask');
 }
 
-// --- AI Account UI ---
+// --- AI Account UI (Gemini & OpenAI GPT only) ---
 function refreshAccountUI() {
   const account = getSavedAccount();
   if (account) {
     els.accountDot.classList.add('connected');
-    const provName = PROVIDERS[account.provider]?.name.split(' ')[0] || account.provider;
+    const provName = account.provider === 'openai' ? 'GPT' : 'Gemini';
     els.accountLabel.textContent = `${provName} · ${account.model}`;
-    els.readingProviderBadge.textContent = `AI: ${account.model}`;
+    els.readingProviderBadge.textContent = `${provName}: ${account.model}`;
     els.btnDisconnectAccount.classList.remove('hidden');
   } else {
     els.accountDot.classList.remove('connected');
-    els.accountLabel.textContent = 'Connect AI Account';
-    els.readingProviderBadge.textContent = 'AI Required';
+    els.accountLabel.textContent = t('connectAI');
+    els.readingProviderBadge.textContent = t('aiRequiredBadge');
     els.btnDisconnectAccount.classList.add('hidden');
   }
 }
 
 function populateModelOptions(providerId, selectedModel) {
-  const prov = PROVIDERS[providerId];
+  const prov = PROVIDERS[providerId] || PROVIDERS.gemini;
   els.modelSelect.innerHTML = '';
-  if (!prov || prov.models.length === 0) {
-    els.modelSelect.classList.add('hidden');
-    els.customModelInput.classList.remove('hidden');
-    els.customModelInput.value = selectedModel || prov?.defaultModel || '';
-  } else {
-    els.modelSelect.classList.remove('hidden');
-    els.customModelInput.classList.add('hidden');
-    prov.models.forEach((m) => {
-      const opt = document.createElement('option');
-      opt.value = m.id;
-      opt.textContent = m.label;
-      if (m.id === selectedModel) opt.selected = true;
-      els.modelSelect.appendChild(opt);
-    });
-  }
-  els.customEndpointField.classList.toggle('hidden', providerId !== 'custom');
+  prov.models.forEach((m) => {
+    const opt = document.createElement('option');
+    opt.value = m.id;
+    opt.textContent = m.label;
+    if (m.id === selectedModel) opt.selected = true;
+    els.modelSelect.appendChild(opt);
+  });
 }
 
 function openAccountModal(errorMsg = '') {
@@ -134,7 +150,6 @@ function openAccountModal(errorMsg = '') {
   els.providerSelect.value = providerId;
   populateModelOptions(providerId, account?.model);
   els.apikeyInput.value = account?.apiKey || '';
-  els.customEndpointInput.value = account?.endpoint || '';
   if (errorMsg) {
     els.accountError.textContent = errorMsg;
     els.accountError.classList.remove('hidden');
@@ -148,7 +163,7 @@ function closeAccountModal() {
   els.modalAccount.classList.add('hidden');
 }
 
-// --- Spread Builder (Shared between Main Spread & Clarifier Spread) ---
+// --- Spread Builder ---
 function buildIrregularSpread(trackEl, cardsSubset, onPickCard) {
   trackEl.innerHTML = '';
   state.poppedCardEl = null;
@@ -160,10 +175,9 @@ function buildIrregularSpread(trackEl, cardsSubset, onPickCard) {
     btn.dataset.deckIndex = idx;
     btn.style.zIndex = idx + 1;
 
-    // Deterministic organic irregularity (rotation & vertical shift)
     const seed = (card.number * 13 + idx * 7) % 100;
-    const rot = ((seed % 13) - 6) * 1.1; // -6.6deg to +6.6deg
-    const ty = ((seed % 9) - 4) * 2.2;  // -8.8px to +8.8px
+    const rot = ((seed % 13) - 6) * 1.1;
+    const ty = ((seed % 9) - 4) * 2.2;
     btn.style.setProperty('--rot', `${rot.toFixed(1)}deg`);
     btn.style.setProperty('--ty', `${ty.toFixed(1)}px`);
     btn.setAttribute('aria-label', `Face-down tarot card ${idx + 1}`);
@@ -179,7 +193,7 @@ function buildIrregularSpread(trackEl, cardsSubset, onPickCard) {
           btn.classList.add('is-popped');
           const pill = document.createElement('span');
           pill.className = 'pop-confirm-pill';
-          pill.textContent = 'Tap again to draw';
+          pill.textContent = t('tapAgain');
           btn.appendChild(pill);
           state.poppedCardEl = btn;
           return;
@@ -211,7 +225,7 @@ async function startShuffleAndPick() {
   const question = els.questionInput.value.trim();
   if (!question) {
     els.questionInput.focus();
-    els.questionInput.placeholder = 'Please enter your question first (in any language)...';
+    els.questionInput.placeholder = t('questionRequired');
     return;
   }
 
@@ -233,10 +247,9 @@ async function startShuffleAndPick() {
 
 function renderPickStage() {
   const spread = SPREADS[state.mode];
-  els.pickTitle.textContent = `${spread.name} — Draw ${spread.count} Card${spread.count > 1 ? 's' : ''}`;
-  els.pickInstruction.textContent = isTouchDevice()
-    ? 'Scroll the spread, tap a card to pop it up, then tap it a second time to draw.'
-    : 'Hover over any card to pop it up on top, then click to draw it.';
+  const word = spread.count > 1 ? t('cardsWord') : t('cardWord');
+  els.pickTitle.textContent = `${t('spreadNames')[state.mode]} — ${t('drawPrefix')} ${spread.count} ${word}`;
+  els.pickInstruction.textContent = isTouchDevice() ? t('pickHintTouch') : t('pickHintMouse');
 
   updatePickProgress();
   buildIrregularSpread(els.spreadTrack, state.shuffledDeck, handleMainCardPick);
@@ -259,7 +272,7 @@ function isCardReversed() {
   if (!state.allowReversed) return false;
   const arr = new Uint32Array(1);
   crypto.getRandomValues(arr);
-  return (arr[0] % 100) < 30; // ~30% classic reversed probability
+  return (arr[0] % 100) < 30;
 }
 
 function handleMainCardPick(card, deckIndex) {
@@ -305,16 +318,15 @@ function createCardElement(item, posTitle, idx) {
     </div>
     <div>
       <strong>${card.name}</strong>
-      <span class="orientation-tag ${reversed ? 'reversed' : ''}">${reversed ? 'Reversed' : 'Upright'}</span>
+      <span class="orientation-tag ${reversed ? 'reversed' : ''}">${reversed ? t('reversed') : t('upright')}</span>
     </div>
     <div class="card-keywords">
       ${keywords.map((k) => `<span class="kw-chip">${k}</span>`).join('')}
     </div>
     <p class="card-trad-meaning">${tradMeaning}</p>
-    <p class="card-ai-meaning ${getSavedAccount() ? '' : 'hidden'}" data-ai-card="${idx}"><em>Awaiting AI interpretation...</em></p>
+    <p class="card-ai-meaning ${getSavedAccount() ? '' : 'hidden'}" data-ai-card="${idx}"><em>${t('awaitingAI')}</em></p>
   `;
 
-  // Staggered 3D flip reveal
   setTimeout(() => {
     const inner = wrapper.querySelector('.card-flip-inner');
     if (inner) inner.classList.add('is-flipped');
@@ -327,12 +339,13 @@ async function revealReading() {
   const spread = SPREADS[state.mode];
   showSection('reading');
 
-  els.readingModeBadge.textContent = `${spread.name} (${spread.count} Card${spread.count > 1 ? 's' : ''})`;
+  const word = spread.count > 1 ? t('cardsWord') : t('cardWord');
+  els.readingModeBadge.textContent = `${t('spreadNames')[state.mode]} (${spread.count} ${word})`;
   els.readingQuestionDisplay.textContent = `“${state.question}”`;
   els.drawnCardsGrid.innerHTML = '';
 
   state.drawnCards.forEach((item, idx) => {
-    const posTitle = spread.positions[idx]?.title || `Card ${idx + 1}`;
+    const posTitle = spread.positions[idx]?.title || `${t('cardWord')} ${idx + 1}`;
     els.drawnCardsGrid.appendChild(createCardElement(item, posTitle, idx));
   });
 
@@ -345,16 +358,16 @@ async function runAIReading() {
 
   if (!getSavedAccount()) {
     const summaryLines = state.drawnCards.map((item, idx) => {
-      const pos = spread.positions[idx]?.title || `Card ${idx + 1}`;
-      const orient = item.reversed ? 'Reversed' : 'Upright';
+      const pos = spread.positions[idx]?.title || `${t('cardWord')} ${idx + 1}`;
+      const orient = item.reversed ? t('reversed') : t('upright');
       const meaning = item.reversed ? item.card.reversedMeaning : item.card.uprightMeaning;
       return `• ${pos} — ${item.card.name} (${orient}): ${meaning}`;
     }).join('\n');
 
     els.synthesisBody.innerHTML = `
-      <p style="margin-top:0;"><strong>Classic Deck Summary</strong> (no AI account connected):</p>
+      <p style="margin-top:0;"><strong>${t('classicSummaryTitle')}</strong> (${t('noAIConnected')}):</p>
       <div style="white-space:pre-line;color:var(--text-muted);margin-bottom:16px;">${summaryLines}</div>
-      <button id="btn-connect-for-reading" class="btn-primary" type="button">✦ Connect AI Account for Personalized Reading</button>
+      <button id="btn-connect-for-reading" class="btn-primary" type="button">${t('connectForAI')}</button>
     `;
     document.getElementById('btn-connect-for-reading')?.addEventListener('click', () => {
       state.pendingActionAfterAuth = () => {
@@ -370,7 +383,7 @@ async function runAIReading() {
   els.synthesisBody.innerHTML = `
     <div class="ai-loading">
       <span class="spinner"></span>
-      <span>Interpreting your cards in your language...</span>
+      <span>${t('aiLoading')}</span>
     </div>
   `;
 
@@ -389,11 +402,8 @@ async function runAIReading() {
         }
       });
     }
-    els.synthesisBody.textContent = result.readingSummary || 'Reading complete.';
+    els.synthesisBody.textContent = result.readingSummary || '';
   } catch (err) {
-    if (err.message === 'AUTH_REQUIRED') {
-      openAccountModal('Connect your AI account to generate the reading.');
-    }
     els.synthesisBody.innerHTML = `<div class="error-banner">${err.message}</div>`;
     els.btnRetryAI.classList.remove('hidden');
   }
@@ -404,7 +414,7 @@ function startClarifierPick() {
   const cQuestion = els.clarifierInput.value.trim();
   if (!cQuestion) {
     els.clarifierInput.focus();
-    els.clarifierInput.placeholder = 'Enter a clarifier question first...';
+    els.clarifierInput.placeholder = t('questionRequired');
     return;
   }
 
@@ -412,14 +422,11 @@ function startClarifierPick() {
   state.clarifiers.forEach((c) => drawnIds.add(c.card.id));
   const remaining = state.shuffledDeck.filter((c) => !drawnIds.has(c.id));
 
-  if (remaining.length === 0) {
-    alert('All 78 cards have been drawn in this session!');
-    return;
-  }
+  if (remaining.length === 0) return;
 
   els.clarifierPickHint.textContent = isTouchDevice()
-    ? `Tap a card to pop it up, then tap again to draw your clarifier for: “${cQuestion}”`
-    : `Hover & click a card to draw your clarifier for: “${cQuestion}”`;
+    ? `${t('clarifierPickTouch')} “${cQuestion}”`
+    : `${t('clarifierPickMouse')} “${cQuestion}”`;
 
   els.clarifierPickerWrap.classList.remove('hidden');
   buildIrregularSpread(els.clarifierTrack, remaining, async (card) => {
@@ -450,12 +457,12 @@ async function renderClarifierResult(cQuestion, card, reversed) {
     </div>
     <div>
       <div class="card-pos-label">Clarifier · “${cQuestion}”</div>
-      <h4 style="margin:6px 0;">${card.name} <span class="orientation-tag ${reversed ? 'reversed' : ''}">${reversed ? 'Reversed' : 'Upright'}</span></h4>
+      <h4 style="margin:6px 0;">${card.name} <span class="orientation-tag ${reversed ? 'reversed' : ''}">${reversed ? t('reversed') : t('upright')}</span></h4>
       <div class="card-keywords" style="margin-bottom:10px;">
         ${keywords.map((k) => `<span class="kw-chip">${k}</span>`).join('')}
       </div>
       <p class="synthesis-body" data-clarifier-body>
-        <span class="ai-loading"><span class="spinner"></span><span>Interpreting clarifier...</span></span>
+        <span class="ai-loading"><span class="spinner"></span><span>${t('clarifierLoading')}</span></span>
       </p>
     </div>
   `;
@@ -470,7 +477,7 @@ async function renderClarifierResult(cQuestion, card, reversed) {
   const bodyEl = itemEl.querySelector('[data-clarifier-body]');
   if (!getSavedAccount()) {
     const trad = reversed ? card.reversedMeaning : card.uprightMeaning;
-    bodyEl.textContent = `Classic Meaning: ${trad} (Connect an AI account anytime for a tailored answer to your clarifier question.)`;
+    bodyEl.textContent = `${t('clarifierClassicNote')} ${trad} ${t('clarifierClassicSuffix')}`;
     return;
   }
 
@@ -489,6 +496,12 @@ async function renderClarifierResult(cQuestion, card, reversed) {
 }
 
 // --- Event Listeners ---
+els.btnLang.addEventListener('click', () => {
+  state.lang = state.lang === 'vi' ? 'en' : 'vi';
+  saveLang(state.lang);
+  applyLanguage();
+});
+
 els.modeCards.forEach((btn) => {
   btn.addEventListener('click', () => {
     els.modeCards.forEach((b) => b.classList.remove('active'));
@@ -517,33 +530,18 @@ els.providerSelect.addEventListener('change', () => {
   populateModelOptions(els.providerSelect.value, '');
 });
 
-els.btnOpenRouterOAuth.addEventListener('click', () => {
-  startOpenRouterOAuth().catch((err) => {
-    els.accountError.textContent = err.message;
-    els.accountError.classList.remove('hidden');
-  });
-});
-
 els.btnSaveAccount.addEventListener('click', () => {
   const provider = els.providerSelect.value;
   const apiKey = els.apikeyInput.value.trim();
-  const endpoint = els.customEndpointInput.value.trim();
-  const model = provider === 'custom'
-    ? els.customModelInput.value.trim()
-    : els.modelSelect.value;
+  const model = els.modelSelect.value;
 
   if (!apiKey) {
-    els.accountError.textContent = 'Please paste your API key.';
-    els.accountError.classList.remove('hidden');
-    return;
-  }
-  if (provider === 'custom' && !endpoint) {
-    els.accountError.textContent = 'Please enter your custom base URL.';
+    els.accountError.textContent = t('apiKeyMissing');
     els.accountError.classList.remove('hidden');
     return;
   }
 
-  saveAccount({ provider, apiKey, model, endpoint });
+  saveAccount({ provider, apiKey, model });
   refreshAccountUI();
   closeAccountModal();
 
@@ -566,12 +564,5 @@ els.btnSkipAI.addEventListener('click', () => {
 });
 
 // --- Boot ---
-(async function init() {
-  try {
-    await handleOAuthCallbackIfPresent();
-  } catch (err) {
-    openAccountModal(err.message);
-  }
-  refreshAccountUI();
-  showSection('ask');
-})();
+applyLanguage();
+showSection('ask');

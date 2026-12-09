@@ -1,21 +1,9 @@
-// Client-side AI Account Manager & Tarot Reading Engine
-// All credentials stay strictly in the user's browser (localStorage) and go directly to the chosen provider.
+// Client-side AI Account Manager & Tarot Reading Engine (Gemini & OpenAI GPT only)
+// All credentials stay strictly in the user's browser (localStorage).
 
 const STORAGE_KEY = 'arcana_ai_account_v1';
-const PKCE_VERIFIER_KEY = 'arcana_openrouter_pkce_verifier';
 
 export const PROVIDERS = {
-  openrouter: {
-    id: 'openrouter',
-    name: 'OpenRouter (GPT / Gemini / Claude)',
-    defaultModel: 'openai/gpt-4o-mini',
-    models: [
-      { id: 'openai/gpt-4o-mini', label: 'GPT-4o Mini (OpenAI)' },
-      { id: 'google/gemini-2.5-flash', label: 'Gemini 2.5 Flash (Google)' },
-      { id: 'anthropic/claude-3.5-haiku', label: 'Claude 3.5 Haiku' },
-      { id: 'openai/gpt-4o', label: 'GPT-4o (OpenAI)' }
-    ]
-  },
   gemini: {
     id: 'gemini',
     name: 'Google Gemini',
@@ -28,19 +16,13 @@ export const PROVIDERS = {
   },
   openai: {
     id: 'openai',
-    name: 'OpenAI (ChatGPT API)',
+    name: 'OpenAI (ChatGPT)',
     defaultModel: 'gpt-4o-mini',
     models: [
       { id: 'gpt-4o-mini', label: 'GPT-4o Mini' },
       { id: 'gpt-4o', label: 'GPT-4o' },
       { id: 'gpt-4.1-mini', label: 'GPT-4.1 Mini' }
     ]
-  },
-  custom: {
-    id: 'custom',
-    name: 'Custom OpenAI-Compatible',
-    defaultModel: 'llama-3.3-70b-versatile',
-    models: []
   }
 };
 
@@ -49,7 +31,7 @@ export function getSavedAccount() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || !parsed.provider || !parsed.apiKey) return null;
+    if (!parsed || !PROVIDERS[parsed.provider] || !parsed.apiKey) return null;
     return parsed;
   } catch {
     return null;
@@ -64,84 +46,13 @@ export function clearAccount() {
   localStorage.removeItem(STORAGE_KEY);
 }
 
-// --- OpenRouter 1-Click OAuth PKCE ---
-function base64UrlEncode(buffer) {
-  const bytes = new Uint8Array(buffer);
-  let binary = '';
-  for (const b of bytes) binary += String.fromCharCode(b);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
-async function createCodeChallenge(verifier) {
-  const data = new TextEncoder().encode(verifier);
-  const digest = await crypto.subtle.digest('SHA-256', data);
-  return base64UrlEncode(digest);
-}
-
-export async function startOpenRouterOAuth() {
-  const randomBytes = new Uint8Array(32);
-  crypto.getRandomValues(randomBytes);
-  const verifier = base64UrlEncode(randomBytes);
-  sessionStorage.setItem(PKCE_VERIFIER_KEY, verifier);
-  const challenge = await createCodeChallenge(verifier);
-  const callbackUrl = window.location.origin + window.location.pathname;
-  const authUrl = `https://openrouter.ai/auth?callback_url=${encodeURIComponent(callbackUrl)}&code_challenge=${encodeURIComponent(challenge)}&code_challenge_method=S256`;
-  window.location.href = authUrl;
-}
-
-export async function handleOAuthCallbackIfPresent() {
-  const params = new URLSearchParams(window.location.search);
-  const code = params.get('code');
-  if (!code) return null;
-
-  const verifier = sessionStorage.getItem(PKCE_VERIFIER_KEY);
-  sessionStorage.removeItem(PKCE_VERIFIER_KEY);
-
-  // Clean URL query params
-  window.history.replaceState({}, document.title, window.location.pathname);
-
-  if (!verifier) {
-    throw new Error('OAuth session expired. Please try signing in with OpenRouter again.');
-  }
-
-  const res = await fetch('https://openrouter.ai/api/v1/auth/keys', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      code,
-      code_verifier: verifier,
-      code_challenge_method: 'S256'
-    })
-  });
-
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`OpenRouter sign-in failed: ${errText}`);
-  }
-
-  const data = await res.json();
-  if (!data.key) {
-    throw new Error('OpenRouter did not return an API key.');
-  }
-
-  const account = {
-    provider: 'openrouter',
-    apiKey: data.key,
-    model: PROVIDERS.openrouter.defaultModel,
-    label: 'OpenRouter Account (OAuth)'
-  };
-  saveAccount(account);
-  return account;
-}
-
-// --- Unified AI Completion Call ---
 async function callAI(systemPrompt, userPrompt) {
   const account = getSavedAccount();
   if (!account) {
     throw new Error('AUTH_REQUIRED');
   }
 
-  const { provider, apiKey, model, endpoint } = account;
+  const { provider, apiKey, model } = account;
 
   if (provider === 'gemini') {
     const targetModel = model || PROVIDERS.gemini.defaultModel;
@@ -168,27 +79,15 @@ async function callAI(systemPrompt, userPrompt) {
     return text;
   }
 
-  // OpenAI, OpenRouter, or Custom OpenAI-compatible
-  let url = 'https://api.openai.com/v1/chat/completions';
-  const headers = {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${apiKey}`
-  };
-
-  if (provider === 'openrouter') {
-    url = 'https://openrouter.ai/api/v1/chat/completions';
-    headers['HTTP-Referer'] = window.location.origin;
-    headers['X-Title'] = 'Arcana Tarot';
-  } else if (provider === 'custom') {
-    if (!endpoint) throw new Error('Custom endpoint URL is missing.');
-    url = endpoint.replace(/\/+$/, '') + '/chat/completions';
-  }
-
-  const res = await fetch(url, {
+  // OpenAI (ChatGPT)
+  const res = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
-    headers,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`
+    },
     body: JSON.stringify({
-      model: model || PROVIDERS[provider]?.defaultModel || 'gpt-4o-mini',
+      model: model || PROVIDERS.openai.defaultModel,
       temperature: 0.78,
       response_format: { type: 'json_object' },
       messages: [
@@ -200,12 +99,12 @@ async function callAI(systemPrompt, userPrompt) {
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err?.error?.message || `AI API error (${res.status})`);
+    throw new Error(err?.error?.message || `OpenAI API error (${res.status})`);
   }
 
   const data = await res.json();
   const text = data?.choices?.[0]?.message?.content;
-  if (!text) throw new Error('Empty response from AI provider.');
+  if (!text) throw new Error('Empty response from OpenAI.');
   return text;
 }
 
@@ -216,7 +115,7 @@ function safeParseJSON(raw) {
 
 export async function generateTarotReading({ question, spread, drawnCards }) {
   const systemPrompt = `You are a wise, empathetic, and deeply perceptive Tarot reader.
-CRITICAL LANGUAGE RULE: Detect the language of the user's question and write ALL interpretations and summaries strictly in that exact same language (for example, if the question is in Vietnamese, respond in natural, poetic Vietnamese; if Japanese, Japanese; if English, English; etc.).
+CRITICAL LANGUAGE RULE: Detect the language of the user's question and write ALL interpretations and summaries strictly in that exact same language (for example, if the question is in Vietnamese, respond in natural, poetic Vietnamese; if English, English; etc.).
 Return valid JSON only with this exact shape:
 {
   "detectedLanguage": "language name",

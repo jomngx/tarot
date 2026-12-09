@@ -27,16 +27,21 @@
       <span class="brand-glyph" aria-hidden="true">✦</span>
       <div>
         <h1>ARCANA</h1>
-        <p class="brand-sub">78-Card Interactive Tarot</p>
+        <p class="brand-sub" data-i18n="brandSub">78-Card Interactive Tarot</p>
       </div>
     </div>
 
     <div class="topbar-actions">
+      <button id="btn-lang" class="btn-lang" type="button" aria-label="Switch Language">
+        <span class="lang-opt" data-lang-opt="vi">VI</span>
+        <span class="lang-sep">/</span>
+        <span class="lang-opt" data-lang-opt="en">EN</span>
+      </button>
       <button id="btn-account" class="btn-pill" type="button">
         <span class="status-dot" id="account-dot"></span>
-        <span id="account-label">Connect AI Account</span>
+        <span id="account-label">Connect GPT / Gemini</span>
       </button>
-      <button id="btn-new-reading" class="btn-ghost hidden" type="button">New Reading</button>
+      <button id="btn-new-reading" class="btn-ghost hidden" type="button" data-i18n="newReading">New Reading</button>
     </div>
   </header>
 
@@ -44,36 +49,36 @@
     <!-- STEP 1: ASK & CHOOSE MODE -->
     <section id="section-ask" class="panel ask-panel">
       <div class="panel-header">
-        <h2>Ask the Cards</h2>
-        <p class="hint">Write your question in any language. Your AI reading will answer in that exact language.</p>
+        <h2 data-i18n="askTitle">Ask the Cards</h2>
+        <p class="hint" data-i18n="askHint">Write your question in any language. Your AI reading will answer in that exact language.</p>
       </div>
 
       <div class="field">
-        <label for="question-input">Your Question</label>
+        <label for="question-input" data-i18n="questionLabel">Your Question</label>
         <textarea
           id="question-input"
           rows="3"
-          placeholder="e.g. What should I focus on in my career over the next 3 months? / Điều gì đang chờ đợi tôi trong chuyện tình cảm?"
+          placeholder="e.g. What should I focus on in my career over the next 3 months?"
         ></textarea>
       </div>
 
       <div class="mode-row">
-        <span class="field-label">Spread Mode</span>
+        <span class="field-label" data-i18n="spreadMode">Spread Mode</span>
         <div class="mode-grid" role="radiogroup" aria-label="Spread Mode">
           <button type="button" class="mode-card" data-mode="1">
             <span class="mode-num">1</span>
-            <span class="mode-title">Single Card</span>
-            <span class="mode-desc">Direct Answer</span>
+            <span class="mode-title" data-i18n="mode1Title">Single Card</span>
+            <span class="mode-desc" data-i18n="mode1Desc">Direct Answer</span>
           </button>
           <button type="button" class="mode-card active" data-mode="3">
             <span class="mode-num">3</span>
-            <span class="mode-title">Three Cards</span>
-            <span class="mode-desc">Past · Present · Future</span>
+            <span class="mode-title" data-i18n="mode3Title">Three Cards</span>
+            <span class="mode-desc" data-i18n="mode3Desc">Past · Present · Future</span>
           </button>
           <button type="button" class="mode-card" data-mode="10">
             <span class="mode-num">10</span>
-            <span class="mode-title">Celtic Cross</span>
-            <span class="mode-desc">Deep 10-Card Spread</span>
+            <span class="mode-title" data-i18n="mode10Title">Celtic Cross</span>
+            <span class="mode-desc" data-i18n="mode10Desc">Deep 10-Card Spread</span>
           </button>
         </div>
       </div>
@@ -82,19 +87,19 @@
         <label class="toggle-wrap">
           <input type="checkbox" id="toggle-reversed" checked />
           <span class="toggle-ui"></span>
-          <span>Allow Reversed Cards</span>
+          <span data-i18n="allowReversed">Allow Reversed Cards</span>
         </label>
 
         <button id="btn-shuffle" class="btn-primary" type="button">
-          <span>✦ Shuffle &amp; Draw</span>
+          <span data-i18n="shuffleBtn">✦ Shuffle &amp; Draw</span>
         </button>
       </div>
     </section>
 
     <!-- STEP 2: SHUFFLE ANIMATION STAGE -->
     <section id="section-shuffle" class="panel shuffle-panel hidden">
-      <h2 class="shuffle-title">Shuffling the Deck</h2>
-      <p id="shuffle-status" class="hint">Preparing the 78 cards...</p>
+      <h2 class="shuffle-title" data-i18n="shufflingTitle">Shuffling the Deck</h2>
+      <p id="shuffle-status" class="hint" data-i18n="shufflingPrep">Preparing the 78 cards...</p>
       <div id="shuffle-stage" class="shuffle-stage" aria-live="polite"></div>
     </section>
 
@@ -107,7 +112,7 @@
         </div>
         <div class="pick-counter">
           <span id="pick-progress">0 / 3</span>
-          <button id="btn-reshuffle" class="btn-ghost-sm" type="button">Reshuffle</button>
+          <button id="btn-reshuffle" class="btn-ghost-sm" type="button" data-i18n="reshuffle">Reshuffle</button>
         </div>
       </div>
 
@@ -136,13 +141,13 @@
       <!-- Overall AI Reading Synthesis -->
       <article class="panel synthesis-panel" id="synthesis-panel">
         <div class="synthesis-header">
-          <h3>✦ Overall Reading Meaning</h3>
-          <button id="btn-retry-ai" class="btn-ghost-sm hidden" type="button">Retry AI Reading</button>
+          <h3 data-i18n="readingMeaningTitle">✦ Overall Reading Meaning</h3>
+          <button id="btn-retry-ai" class="btn-ghost-sm hidden" type="button" data-i18n="retryAI">Retry AI Reading</button>
         </div>
         <div id="synthesis-body" class="synthesis-body">
           <div class="ai-loading">
             <span class="spinner"></span>
-            <span>Interpreting your cards in your language...</span>
+            <span data-i18n="aiLoading">Interpreting your cards in your language...</span>
           </div>
         </div>
       </article>
@@ -150,8 +155,8 @@
       <!-- Clarifier Card Section -->
       <section class="panel clarifier-panel" id="clarifier-section">
         <div class="panel-header">
-          <h3>Draw a Clarifier Card</h3>
-          <p class="hint">Want deeper clarity on a specific card or follow-up question? Ask below and draw from the remaining deck.</p>
+          <h3 data-i18n="clarifierTitle">Draw a Clarifier Card</h3>
+          <p class="hint" data-i18n="clarifierHint">Want deeper clarity on a specific card or follow-up question? Ask below and draw from the remaining deck.</p>
         </div>
 
         <div class="clarifier-form">
@@ -160,7 +165,7 @@
             id="clarifier-input"
             placeholder="Ask a clarifier question (in any language)..."
           />
-          <button id="btn-start-clarifier" class="btn-primary" type="button">
+          <button id="btn-start-clarifier" class="btn-primary" type="button" data-i18n="clarifierBtn">
             Choose Clarifier Card
           </button>
         </div>
@@ -179,65 +184,47 @@
     </section>
   </main>
 
-  <!-- AI ACCOUNT SIGN-IN MODAL -->
+  <!-- AI ACCOUNT SIGN-IN MODAL (GPT / GEMINI ONLY) -->
   <div id="modal-account" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-account-title">
     <div class="modal-card">
       <div class="modal-head">
-        <h2 id="modal-account-title">Connect Your AI Account</h2>
+        <h2 id="modal-account-title" data-i18n="modalTitle">Connect GPT or Gemini</h2>
         <button id="btn-close-modal" class="btn-icon" type="button" aria-label="Close">✕</button>
       </div>
-      <p class="hint">
-        Sign in to your own AI provider so all Tarot readings run directly on your account. Your credentials stay strictly in your browser.
+      <p class="hint" data-i18n="modalHint">
+        Sign in with your Google Gemini or OpenAI (ChatGPT) API key. Your key stays strictly in your browser.
       </p>
 
-      <!-- OpenRouter 1-Click OAuth -->
-      <div class="oauth-box">
-        <button id="btn-openrouter-oauth" class="btn-oauth" type="button">
-          <span>✦ Sign in with OpenRouter (1-Click OAuth)</span>
-        </button>
-        <p class="micro-note">Supports GPT-4o, Gemini, Claude &amp; more with zero manual API key copy-pasting.</p>
-      </div>
-
-      <div class="divider"><span>OR CONNECT DIRECTLY</span></div>
-
       <div class="field">
-        <label for="provider-select">AI Provider</label>
+        <label for="provider-select" data-i18n="providerLabel">AI Provider</label>
         <select id="provider-select">
           <option value="gemini">Google Gemini (Free tier at aistudio.google.com)</option>
           <option value="openai">OpenAI (ChatGPT API)</option>
-          <option value="openrouter">OpenRouter (Manual Key)</option>
-          <option value="custom">Custom OpenAI-Compatible Endpoint</option>
         </select>
       </div>
 
-      <div class="field hidden" id="custom-endpoint-field">
-        <label for="custom-endpoint-input">Base URL</label>
-        <input type="url" id="custom-endpoint-input" placeholder="https://api.groq.com/openai/v1" />
-      </div>
-
       <div class="field">
-        <label for="model-select">Model</label>
+        <label for="model-select" data-i18n="modelLabel">Model</label>
         <select id="model-select"></select>
-        <input type="text" id="custom-model-input" class="hidden" placeholder="e.g. llama-3.3-70b-versatile" />
       </div>
 
       <div class="field">
-        <label for="apikey-input">API Key</label>
+        <label for="apikey-input" data-i18n="apiKeyLabel">API Key</label>
         <input type="password" id="apikey-input" placeholder="Paste your API key..." autocomplete="off" />
       </div>
 
       <div id="account-error" class="error-banner hidden"></div>
 
       <div class="modal-actions">
-        <button id="btn-skip-ai" class="btn-ghost" type="button">Use Classic Mode (No AI)</button>
-        <button id="btn-disconnect-account" class="btn-ghost hidden" type="button">Sign Out</button>
-        <button id="btn-save-account" class="btn-primary" type="button">Save &amp; Connect</button>
+        <button id="btn-skip-ai" class="btn-ghost" type="button" data-i18n="useClassic">Use Classic Mode (No AI)</button>
+        <button id="btn-disconnect-account" class="btn-ghost hidden" type="button" data-i18n="signOut">Sign Out</button>
+        <button id="btn-save-account" class="btn-primary" type="button" data-i18n="saveConnect">Save &amp; Connect</button>
       </div>
     </div>
   </div>
 
   <footer class="footer">
-    <p>Open-source Tarot Web App · Runs 100% in your browser · Hosted on GitHub Pages</p>
+    <p data-i18n="footerText">Open-source Tarot Web App · Runs 100% in your browser · Hosted on GitHub Pages</p>
   </footer>
 
   <script type="module" src="js/app.js"></script>
