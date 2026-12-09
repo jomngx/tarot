@@ -925,6 +925,23 @@ select:focus {
   gap: 6px;
 }
 
+.card-keywords.vertical-keywords {
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.card-keywords.vertical-keywords .kw-chip {
+  font-size: 0.64rem;
+  padding: 2px 6px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .kw-chip {
   font-size: 0.74rem;
   padding: 3px 8px;

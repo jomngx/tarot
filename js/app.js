@@ -266,6 +266,7 @@ function handleMainCardPick(card, deckIndex) {
 
   // Immediately fill the matching placeholder slot right below the spread
   const posTitle = getPosTitle(state.mode, idx);
+  const { keywords } = getCardTrad(card, reversed);
   const slotEl = els.liveDrawnGrid.querySelector(`[data-slot-index="${idx}"]`);
   if (slotEl) {
     slotEl.classList.add('is-filled');
@@ -284,6 +285,9 @@ function handleMainCardPick(card, deckIndex) {
       <div>
         <strong>${card.name}</strong>
         <span class="orientation-tag ${reversed ? 'reversed' : ''}">${reversed ? t('reversed') : t('upright')}</span>
+      </div>
+      <div class="card-keywords vertical-keywords">
+        ${keywords.map((k) => `<span class="kw-chip">${k}</span>`).join('')}
       </div>
     `;
     setTimeout(() => {
@@ -308,6 +312,7 @@ function createCardElement(item, posTitle, idx) {
   wrapper.style.setProperty('--card-tilt', `${tilt}deg`);
 
   const arcanaText = t('arcanaLabel')[card.arcana] || card.arcana;
+  const { keywords } = getCardTrad(card, reversed);
 
   wrapper.innerHTML = `
     <div class="card-pos-label">${posTitle}</div>
@@ -324,6 +329,9 @@ function createCardElement(item, posTitle, idx) {
     <div>
       <strong>${card.name}</strong>
       <span class="orientation-tag ${reversed ? 'reversed' : ''}">${reversed ? t('reversed') : t('upright')}</span>
+    </div>
+    <div class="card-keywords vertical-keywords">
+      ${keywords.map((k) => `<span class="kw-chip">${k}</span>`).join('')}
     </div>
   `;
 
