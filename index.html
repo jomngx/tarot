@@ -37,15 +37,35 @@
         <span class="lang-sep">/</span>
         <span class="lang-opt" data-lang-opt="en">EN</span>
       </button>
-      <button id="btn-account" class="btn-pill" type="button">
+      <div class="btn-pill" id="status-pill" aria-live="polite">
         <span class="status-dot" id="account-dot"></span>
-        <span id="account-label">Connect GPT / Gemini</span>
-      </button>
+        <span id="account-label">Not Connected</span>
+      </div>
+      <button id="btn-disconnect-account" class="btn-ghost hidden" type="button" data-i18n="signOut">Sign Out</button>
       <button id="btn-new-reading" class="btn-ghost hidden" type="button" data-i18n="newReading">New Reading</button>
     </div>
   </header>
 
   <main class="container">
+    <!-- STEP 0: SIMPLE LANDING PASSCODE GATE -->
+    <section id="section-gate" class="panel gate-panel">
+      <div class="panel-header">
+        <h2 data-i18n="gateTitle">Enter Passcode</h2>
+        <p class="hint" data-i18n="gateHint">Enter your family passcode to unlock AI Tarot readings.</p>
+      </div>
+      <form id="gate-form" class="clarifier-form" style="margin-top:18px;">
+        <input
+          type="password"
+          id="passcode-input"
+          placeholder="Enter passcode..."
+          autocomplete="off"
+          required
+        />
+        <button id="btn-unlock" class="btn-primary" type="submit" data-i18n="unlockBtn">Connect</button>
+      </form>
+      <div id="account-error" class="error-banner hidden"></div>
+    </section>
+
     <!-- STEP 1: ASK & CHOOSE MODE -->
     <section id="section-ask" class="panel ask-panel">
       <div class="panel-header">
@@ -183,59 +203,6 @@
       </section>
     </section>
   </main>
-
-  <!-- AI ACCOUNT SIGN-IN MODAL (GPT / GEMINI ONLY) -->
-  <div id="modal-account" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-account-title">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h2 id="modal-account-title" data-i18n="modalTitle">Connect GPT or Gemini</h2>
-        <button id="btn-close-modal" class="btn-icon" type="button" aria-label="Close">✕</button>
-      </div>
-      <p class="hint" data-i18n="modalHint">
-        Sign in with your Google Gemini or OpenAI (ChatGPT) API key. Your key stays strictly in your browser.
-      </p>
-
-      <div class="field">
-        <label for="provider-select" data-i18n="providerLabel">Connection Mode</label>
-        <select id="provider-select">
-          <option value="passcode">Family Passcode (Free Gemini · No API Key)</option>
-          <option value="gemini">Google Gemini (Own API Key)</option>
-          <option value="openai">OpenAI / ChatGPT (Own API Key)</option>
-        </select>
-      </div>
-
-      <div id="passcode-fields">
-        <div class="field" id="worker-url-field">
-          <label for="worker-url-input" data-i18n="workerUrlLabel">Cloudflare Worker URL</label>
-          <input type="url" id="worker-url-input" placeholder="https://arcana-tarot.yourname.workers.dev" />
-        </div>
-        <div class="field">
-          <label for="passcode-input" data-i18n="passcodeLabel">Family Passcode</label>
-          <input type="password" id="passcode-input" placeholder="Enter family passcode..." autocomplete="off" />
-        </div>
-      </div>
-
-      <div id="apikey-fields" class="hidden">
-        <div class="field">
-          <label for="model-select" data-i18n="modelLabel">Model</label>
-          <select id="model-select"></select>
-        </div>
-
-        <div class="field">
-          <label for="apikey-input" data-i18n="apiKeyLabel">API Key</label>
-          <input type="password" id="apikey-input" placeholder="Paste your API key..." autocomplete="off" />
-        </div>
-      </div>
-
-      <div id="account-error" class="error-banner hidden"></div>
-
-      <div class="modal-actions">
-        <button id="btn-skip-ai" class="btn-ghost" type="button" data-i18n="useClassic">Use Classic Mode (No AI)</button>
-        <button id="btn-disconnect-account" class="btn-ghost hidden" type="button" data-i18n="signOut">Sign Out</button>
-        <button id="btn-save-account" class="btn-primary" type="button" data-i18n="saveConnect">Save &amp; Connect</button>
-      </div>
-    </div>
-  </div>
 
   <footer class="footer">
     <p data-i18n="footerText">Open-source Tarot Web App · Runs 100% in your browser · Hosted on GitHub Pages</p>

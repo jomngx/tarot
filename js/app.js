@@ -3,7 +3,6 @@ import { SPREADS, getCardArtSVG } from './spreads.js';
 import { fisherYatesShuffle, playShuffleAnimation } from './shuffle.js';
 import { TRANSLATIONS, getSavedLang, saveLang } from './i18n.js';
 import {
-  PROVIDERS,
   getDefaultWorkerUrl,
   getSavedAccount,
   saveAccount,
@@ -21,16 +20,21 @@ const state = {
   shuffledDeck: [],
   drawnCards: [],
   clarifiers: [],
-  poppedCardEl: null,
-  pendingActionAfterAuth: null
+  poppedCardEl: null
 };
 
 const els = {
   btnLang: document.getElementById('btn-lang'),
-  btnAccount: document.getElementById('btn-account'),
   accountDot: document.getElementById('account-dot'),
   accountLabel: document.getElementById('account-label'),
+  btnDisconnectAccount: document.getElementById('btn-disconnect-account'),
   btnNewReading: document.getElementById('btn-new-reading'),
+
+  sectionGate: document.getElementById('section-gate'),
+  gateForm: document.getElementById('gate-form'),
+  passcodeInput: document.getElementById('passcode-input'),
+  btnUnlock: document.getElementById('btn-unlock'),
+  accountError: document.getElementById('account-error'),
 
   sectionAsk: document.getElementById('section-ask'),
   sectionShuffle: document.getElementById('section-shuffle'),
@@ -64,22 +68,7 @@ const els = {
   clarifierPickerWrap: document.getElementById('clarifier-picker-wrap'),
   clarifierPickHint: document.getElementById('clarifier-pick-hint'),
   clarifierTrack: document.getElementById('clarifier-track'),
-  clarifierResults: document.getElementById('clarifier-results'),
-
-  modalAccount: document.getElementById('modal-account'),
-  btnCloseModal: document.getElementById('btn-close-modal'),
-  providerSelect: document.getElementById('provider-select'),
-  passcodeFields: document.getElementById('passcode-fields'),
-  workerUrlField: document.getElementById('worker-url-field'),
-  workerUrlInput: document.getElementById('worker-url-input'),
-  passcodeInput: document.getElementById('passcode-input'),
-  apikeyFields: document.getElementById('apikey-fields'),
-  modelSelect: document.getElementById('model-select'),
-  apikeyInput: document.getElementById('apikey-input'),
-  accountError: document.getElementById('account-error'),
-  btnDisconnectAccount: document.getElementById('btn-disconnect-account'),
-  btnSaveAccount: document.getElementById('btn-save-account'),
-  btnSkipAI: document.getElementById('btn-skip-ai')
+  clarifierResults: document.getElementById('clarifier-results')
 };
 
 function t(key) {
@@ -94,14 +83,13 @@ function applyLanguage() {
   });
   els.questionInput.placeholder = t('questionPlaceholder');
   els.clarifierInput.placeholder = t('clarifierPlaceholder');
-  els.apikeyInput.placeholder = t('apiKeyPlaceholder');
   els.passcodeInput.placeholder = t('passcodePlaceholder');
 
   document.querySelectorAll('[data-lang-opt]').forEach((el) => {
     el.classList.toggle('active', el.getAttribute('data-lang-opt') === state.lang);
   });
 
-  refreshAccountUI();
+  refreshStatusUI();
 
   if (!els.sectionPick.classList.contains('hidden')) {
     const spread = SPREADS[state.mode];
@@ -116,74 +104,20 @@ function isTouchDevice() {
 }
 
 function showSection(name) {
+  els.sectionGate.classList.toggle('hidden', name !== 'gate');
   els.sectionAsk.classList.toggle('hidden', name !== 'ask');
   els.sectionShuffle.classList.toggle('hidden', name !== 'shuffle');
   els.sectionPick.classList.toggle('hidden', name !== 'pick');
   els.sectionReading.classList.toggle('hidden', name !== 'reading');
-  els.btnNewReading.classList.toggle('hidden', name === 'ask');
+  els.btnNewReading.classList.toggle('hidden', name === 'ask' || name === 'gate');
 }
 
-// --- AI Account UI (Gemini & OpenAI GPT only) ---
-function refreshAccountUI() {
-  const account = getSavedAccount();
-  if (account) {
-    els.accountDot.classList.add('connected');
-    if (account.provider === 'passcode') {
-      els.accountLabel.textContent = 'Family AI · Connected';
-      els.readingProviderBadge.textContent = 'Family AI (Gemini)';
-    } else {
-      const provName = account.provider === 'openai' ? 'GPT' : 'Gemini';
-      els.accountLabel.textContent = `${provName} · ${account.model}`;
-      els.readingProviderBadge.textContent = `${provName}: ${account.model}`;
-    }
-    els.btnDisconnectAccount.classList.remove('hidden');
-  } else {
-    els.accountDot.classList.remove('connected');
-    els.accountLabel.textContent = t('connectAI');
-    els.readingProviderBadge.textContent = t('aiRequiredBadge');
-    els.btnDisconnectAccount.classList.add('hidden');
-  }
-}
-
-function populateModelOptions(providerId, selectedModel) {
-  const isPasscode = providerId === 'passcode';
-  els.passcodeFields.classList.toggle('hidden', !isPasscode);
-  els.apikeyFields.classList.toggle('hidden', isPasscode);
-  if (isPasscode) {
-    // Hide Worker URL input automatically if hardcoded in js/config.js
-    els.workerUrlField.classList.toggle('hidden', Boolean(getDefaultWorkerUrl()));
-    return;
-  }
-  const prov = PROVIDERS[providerId] || PROVIDERS.gemini;
-  els.modelSelect.innerHTML = '';
-  prov.models.forEach((m) => {
-    const opt = document.createElement('option');
-    opt.value = m.id;
-    opt.textContent = m.label;
-    if (m.id === selectedModel) opt.selected = true;
-    els.modelSelect.appendChild(opt);
-  });
-}
-
-function openAccountModal(errorMsg = '') {
-  const account = getSavedAccount();
-  const providerId = account?.provider || 'passcode';
-  els.providerSelect.value = providerId;
-  populateModelOptions(providerId, account?.model);
-  els.workerUrlInput.value = account?.workerUrl || getDefaultWorkerUrl() || '';
-  els.passcodeInput.value = account?.passcode || '';
-  els.apikeyInput.value = account?.apiKey || '';
-  if (errorMsg) {
-    els.accountError.textContent = errorMsg;
-    els.accountError.classList.remove('hidden');
-  } else {
-    els.accountError.classList.add('hidden');
-  }
-  els.modalAccount.classList.remove('hidden');
-}
-
-function closeAccountModal() {
-  els.modalAccount.classList.add('hidden');
+function refreshStatusUI() {
+  const connected = Boolean(getSavedAccount());
+  els.accountDot.classList.toggle('connected', connected);
+  els.accountLabel.textContent = connected ? t('connectedStatus') : t('notConnectedStatus');
+  els.readingProviderBadge.textContent = t('connectedStatus');
+  els.btnDisconnectAccount.classList.toggle('hidden', !connected);
 }
 
 // --- Spread Builder ---
@@ -347,7 +281,7 @@ function createCardElement(item, posTitle, idx) {
       ${keywords.map((k) => `<span class="kw-chip">${k}</span>`).join('')}
     </div>
     <p class="card-trad-meaning">${tradMeaning}</p>
-    <p class="card-ai-meaning ${getSavedAccount() ? '' : 'hidden'}" data-ai-card="${idx}"><em>${t('awaitingAI')}</em></p>
+    <p class="card-ai-meaning" data-ai-card="${idx}"><em>${t('awaitingAI')}</em></p>
   `;
 
   setTimeout(() => {
@@ -378,31 +312,6 @@ async function revealReading() {
 async function runAIReading() {
   const spread = SPREADS[state.mode];
   els.btnRetryAI.classList.add('hidden');
-
-  if (!getSavedAccount()) {
-    const summaryLines = state.drawnCards.map((item, idx) => {
-      const pos = spread.positions[idx]?.title || `${t('cardWord')} ${idx + 1}`;
-      const orient = item.reversed ? t('reversed') : t('upright');
-      const meaning = item.reversed ? item.card.reversedMeaning : item.card.uprightMeaning;
-      return `• ${pos} — ${item.card.name} (${orient}): ${meaning}`;
-    }).join('\n');
-
-    els.synthesisBody.innerHTML = `
-      <p style="margin-top:0;"><strong>${t('classicSummaryTitle')}</strong> (${t('noAIConnected')}):</p>
-      <div style="white-space:pre-line;color:var(--text-muted);margin-bottom:16px;">${summaryLines}</div>
-      <button id="btn-connect-for-reading" class="btn-primary" type="button">${t('connectForAI')}</button>
-    `;
-    document.getElementById('btn-connect-for-reading')?.addEventListener('click', () => {
-      state.pendingActionAfterAuth = () => {
-        els.drawnCardsGrid.querySelectorAll('.card-ai-meaning').forEach((el) => el.classList.remove('hidden'));
-        runAIReading();
-      };
-      openAccountModal();
-    });
-    return;
-  }
-
-  els.drawnCardsGrid.querySelectorAll('.card-ai-meaning').forEach((el) => el.classList.remove('hidden'));
   els.synthesisBody.innerHTML = `
     <div class="ai-loading">
       <span class="spinner"></span>
@@ -498,12 +407,6 @@ async function renderClarifierResult(cQuestion, card, reversed) {
   state.clarifiers.push({ question: cQuestion, card, reversed });
 
   const bodyEl = itemEl.querySelector('[data-clarifier-body]');
-  if (!getSavedAccount()) {
-    const trad = reversed ? card.reversedMeaning : card.uprightMeaning;
-    bodyEl.textContent = `${t('clarifierClassicNote')} ${trad} ${t('clarifierClassicSuffix')}`;
-    return;
-  }
-
   try {
     const res = await generateClarifierReading({
       originalQuestion: state.question,
@@ -525,6 +428,39 @@ els.btnLang.addEventListener('click', () => {
   applyLanguage();
 });
 
+els.gateForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const passcode = els.passcodeInput.value.trim();
+  const workerUrl = getDefaultWorkerUrl();
+  els.accountError.classList.add('hidden');
+
+  if (!passcode) return;
+
+  els.btnUnlock.disabled = true;
+  els.btnUnlock.textContent = '...';
+  try {
+    await verifyPasscode(workerUrl, passcode);
+    saveAccount({ provider: 'passcode', workerUrl, passcode, model: 'gemini-2.5-flash' });
+    els.passcodeInput.value = '';
+    refreshStatusUI();
+    showSection('ask');
+    els.questionInput.focus();
+  } catch {
+    els.accountError.textContent = t('rejectedError');
+    els.accountError.classList.remove('hidden');
+  } finally {
+    els.btnUnlock.disabled = false;
+    els.btnUnlock.textContent = t('unlockBtn');
+  }
+});
+
+els.btnDisconnectAccount.addEventListener('click', () => {
+  clearAccount();
+  refreshStatusUI();
+  showSection('gate');
+  els.passcodeInput.focus();
+});
+
 els.modeCards.forEach((btn) => {
   btn.addEventListener('click', () => {
     els.modeCards.forEach((b) => b.classList.remove('active'));
@@ -543,80 +479,10 @@ els.btnNewReading.addEventListener('click', () => {
   els.questionInput.focus();
 });
 
-els.btnAccount.addEventListener('click', () => openAccountModal());
-els.btnCloseModal.addEventListener('click', closeAccountModal);
-els.modalAccount.addEventListener('click', (e) => {
-  if (e.target === els.modalAccount) closeAccountModal();
-});
-
-els.providerSelect.addEventListener('change', () => {
-  populateModelOptions(els.providerSelect.value, '');
-});
-
-els.btnSaveAccount.addEventListener('click', async () => {
-  const provider = els.providerSelect.value;
-  els.accountError.classList.add('hidden');
-
-  if (provider === 'passcode') {
-    const workerUrl = (els.workerUrlInput.value.trim() || getDefaultWorkerUrl()).trim();
-    const passcode = els.passcodeInput.value.trim();
-    if (!workerUrl) {
-      els.accountError.textContent = t('workerUrlMissing');
-      els.accountError.classList.remove('hidden');
-      return;
-    }
-    if (!passcode) {
-      els.accountError.textContent = t('passcodeMissing');
-      els.accountError.classList.remove('hidden');
-      return;
-    }
-    const origLabel = els.btnSaveAccount.textContent;
-    els.btnSaveAccount.disabled = true;
-    els.btnSaveAccount.textContent = '...';
-    try {
-      await verifyPasscode(workerUrl, passcode);
-      saveAccount({ provider, workerUrl, passcode, model: 'gemini-2.5-flash' });
-    } catch (err) {
-      els.accountError.textContent = err.message;
-      els.accountError.classList.remove('hidden');
-      els.btnSaveAccount.disabled = false;
-      els.btnSaveAccount.textContent = origLabel;
-      return;
-    }
-    els.btnSaveAccount.disabled = false;
-    els.btnSaveAccount.textContent = origLabel;
-  } else {
-    const apiKey = els.apikeyInput.value.trim();
-    const model = els.modelSelect.value;
-    if (!apiKey) {
-      els.accountError.textContent = t('apiKeyMissing');
-      els.accountError.classList.remove('hidden');
-      return;
-    }
-    saveAccount({ provider, apiKey, model });
-  }
-
-  refreshAccountUI();
-  closeAccountModal();
-
-  if (typeof state.pendingActionAfterAuth === 'function') {
-    const fn = state.pendingActionAfterAuth;
-    state.pendingActionAfterAuth = null;
-    fn();
-  }
-});
-
-els.btnDisconnectAccount.addEventListener('click', () => {
-  clearAccount();
-  refreshAccountUI();
-  closeAccountModal();
-});
-
-els.btnSkipAI.addEventListener('click', () => {
-  state.pendingActionAfterAuth = null;
-  closeAccountModal();
-});
-
 // --- Boot ---
 applyLanguage();
-showSection('ask');
+if (getSavedAccount()) {
+  showSection('ask');
+} else {
+  showSection('gate');
+}
