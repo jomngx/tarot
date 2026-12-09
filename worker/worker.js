@@ -41,7 +41,23 @@ export default {
 
       // Prefer Groq if configured (works globally on free tier with no region block)
       if (env.GROQ_API_KEY) {
-        const groqModel = env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+        let groqModel = env.GROQ_MODEL;
+        if (!groqModel) {
+          const modelsRes = await fetch('https://api.groq.com/openai/v1/models', {
+            headers: { Authorization: `Bearer ${env.GROQ_API_KEY}` }
+          });
+          const modelsData = await modelsRes.json().catch(() => ({}));
+          const ids = (modelsData?.data || [])
+            .map((m) => m.id)
+            .filter((id) => !/whisper|guard|tts|orpheus|safeguard/i.test(id));
+          const preferred = [
+            'openai/gpt-oss-120b',
+            'llama-3.3-70b-versatile',
+            'openai/gpt-oss-20b',
+            'llama-3.1-8b-instant'
+          ];
+          groqModel = preferred.find((p) => ids.includes(p)) || ids[0] || 'llama-3.1-8b-instant';
+        }
         const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
           method: 'POST',
           headers: {
