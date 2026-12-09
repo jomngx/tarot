@@ -54,6 +54,7 @@ const els = {
   pickProgress: document.getElementById('pick-progress'),
   pickSlots: document.getElementById('pick-slots'),
   spreadTrack: document.getElementById('spread-track'),
+  liveDrawnGrid: document.getElementById('live-drawn-grid'),
   btnReshuffle: document.getElementById('btn-reshuffle'),
 
   readingModeBadge: document.getElementById('reading-mode-badge'),
@@ -132,9 +133,10 @@ function buildIrregularSpread(trackEl, cardsSubset, onPickCard) {
     btn.dataset.deckIndex = idx;
     btn.style.zIndex = idx + 1;
 
+    // Gentle organic irregularity (subtle rotation & vertical shift)
     const seed = (card.number * 13 + idx * 7) % 100;
-    const rot = ((seed % 13) - 6) * 1.1;
-    const ty = ((seed % 9) - 4) * 2.2;
+    const rot = ((seed % 7) - 3) * 0.85; // -2.5deg to +2.5deg
+    const ty = ((seed % 5) - 2) * 1.8;   // -3.6px to +3.6px
     btn.style.setProperty('--rot', `${rot.toFixed(1)}deg`);
     btn.style.setProperty('--ty', `${ty.toFixed(1)}px`);
     btn.setAttribute('aria-label', `Face-down tarot card ${idx + 1}`);
@@ -208,6 +210,8 @@ function renderPickStage() {
   els.pickTitle.textContent = `${t('spreadNames')[state.mode]} — ${t('drawPrefix')} ${spread.count} ${word}`;
   els.pickInstruction.textContent = isTouchDevice() ? t('pickHintTouch') : t('pickHintMouse');
 
+  els.liveDrawnGrid.innerHTML = '';
+  els.liveDrawnGrid.classList.add('hidden');
   updatePickProgress();
   buildIrregularSpread(els.spreadTrack, state.shuffledDeck, handleMainCardPick);
 }
@@ -236,18 +240,47 @@ function handleMainCardPick(card, deckIndex) {
   const spread = SPREADS[state.mode];
   if (state.drawnCards.length >= spread.count) return;
 
+  const idx = state.drawnCards.length;
+  const reversed = isCardReversed();
   state.drawnCards.push({
     card,
     deckIndex,
-    reversed: isCardReversed()
+    reversed
   });
+
+  // Immediately show & flip the drawn card right below the spread
+  const posTitle = spread.positions[idx]?.title || `${t('cardWord')} ${idx + 1}`;
+  els.liveDrawnGrid.classList.remove('hidden');
+  const liveItem = document.createElement('div');
+  liveItem.className = 'live-drawn-item';
+  liveItem.innerHTML = `
+    <div class="card-pos-label">${posTitle}</div>
+    <div class="card-flip-scene">
+      <div class="card-flip-inner">
+        <div class="card-face card-face-back">✦</div>
+        <div class="card-face card-face-front ${reversed ? 'is-reversed' : ''}">
+          <div class="card-roman">${card.roman}</div>
+          <div class="card-art-wrap">${getCardArtSVG(card)}</div>
+          <div class="card-title-bar">${card.name}</div>
+        </div>
+      </div>
+    </div>
+    <div style="font-size:0.82rem;">
+      <strong>${card.name}</strong>
+      <span class="orientation-tag ${reversed ? 'reversed' : ''}">${reversed ? t('reversed') : t('upright')}</span>
+    </div>
+  `;
+  els.liveDrawnGrid.appendChild(liveItem);
+  setTimeout(() => {
+    liveItem.querySelector('.card-flip-inner')?.classList.add('is-flipped');
+  }, 60);
 
   updatePickProgress();
 
   if (state.drawnCards.length === spread.count) {
     setTimeout(() => {
       revealReading();
-    }, 320);
+    }, 850);
   }
 }
 
@@ -255,7 +288,7 @@ function createCardElement(item, posTitle, idx) {
   const { card, reversed } = item;
   const wrapper = document.createElement('article');
   wrapper.className = 'drawn-card-item';
-  const tilt = ((idx % 5) - 2) * 0.7;
+  const tilt = ((idx % 3) - 1) * 0.4;
   wrapper.style.setProperty('--card-tilt', `${tilt}deg`);
 
   const keywords = reversed ? card.reversedKeywords : card.uprightKeywords;
