@@ -62,6 +62,23 @@ export function clearAccount() {
   localStorage.removeItem(STORAGE_KEY);
 }
 
+export async function verifyPasscode(workerUrl, passcode) {
+  const targetWorker = (workerUrl || WORKER_URL || '').trim();
+  if (!targetWorker) {
+    throw new Error('Worker URL is not configured yet.');
+  }
+  const res = await fetch(targetWorker, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ passcode, verifyOnly: true })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || 'Invalid family passcode.');
+  }
+  return true;
+}
+
 async function callAI(systemPrompt, userPrompt) {
   const account = getSavedAccount();
   if (!account) {

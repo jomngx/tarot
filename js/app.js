@@ -8,6 +8,7 @@ import {
   getSavedAccount,
   saveAccount,
   clearAccount,
+  verifyPasscode,
   generateTarotReading,
   generateClarifierReading
 } from './ai.js';
@@ -552,8 +553,9 @@ els.providerSelect.addEventListener('change', () => {
   populateModelOptions(els.providerSelect.value, '');
 });
 
-els.btnSaveAccount.addEventListener('click', () => {
+els.btnSaveAccount.addEventListener('click', async () => {
   const provider = els.providerSelect.value;
+  els.accountError.classList.add('hidden');
 
   if (provider === 'passcode') {
     const workerUrl = (els.workerUrlInput.value.trim() || getDefaultWorkerUrl()).trim();
@@ -568,7 +570,21 @@ els.btnSaveAccount.addEventListener('click', () => {
       els.accountError.classList.remove('hidden');
       return;
     }
-    saveAccount({ provider, workerUrl, passcode, model: 'gemini-2.5-flash' });
+    const origLabel = els.btnSaveAccount.textContent;
+    els.btnSaveAccount.disabled = true;
+    els.btnSaveAccount.textContent = '...';
+    try {
+      await verifyPasscode(workerUrl, passcode);
+      saveAccount({ provider, workerUrl, passcode, model: 'gemini-2.5-flash' });
+    } catch (err) {
+      els.accountError.textContent = err.message;
+      els.accountError.classList.remove('hidden');
+      els.btnSaveAccount.disabled = false;
+      els.btnSaveAccount.textContent = origLabel;
+      return;
+    }
+    els.btnSaveAccount.disabled = false;
+    els.btnSaveAccount.textContent = origLabel;
   } else {
     const apiKey = els.apikeyInput.value.trim();
     const model = els.modelSelect.value;

@@ -25,10 +25,14 @@ export default {
 
     try {
       const body = await request.json();
-      const { passcode, systemPrompt, userPrompt } = body || {};
+      const { passcode, systemPrompt, userPrompt, verifyOnly } = body || {};
 
       if (!env.FAMILY_PASSCODE || passcode !== env.FAMILY_PASSCODE) {
         return json({ error: 'Invalid family passcode.' }, 401, corsHeaders);
+      }
+
+      if (verifyOnly) {
+        return json({ ok: true }, 200, corsHeaders);
       }
 
       if (!systemPrompt || !userPrompt) {
