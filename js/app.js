@@ -51,9 +51,7 @@ const els = {
   shuffleStatus: document.getElementById('shuffle-status'),
 
   pickTitle: document.getElementById('pick-title'),
-  pickInstruction: document.getElementById('pick-instruction'),
   pickProgress: document.getElementById('pick-progress'),
-  pickSlots: document.getElementById('pick-slots'),
   spreadTrack: document.getElementById('spread-track'),
   liveDrawnGrid: document.getElementById('live-drawn-grid'),
   btnReshuffle: document.getElementById('btn-reshuffle'),
@@ -97,7 +95,6 @@ function applyLanguage() {
     const spread = SPREADS[state.mode];
     const word = spread.count > 1 ? t('cardsWord') : t('cardWord');
     els.pickTitle.textContent = `${t('spreadNames')[state.mode]} — ${t('drawPrefix')} ${spread.count} ${word}`;
-    els.pickInstruction.textContent = isTouchDevice() ? t('pickHintTouch') : t('pickHintMouse');
   }
 }
 
@@ -205,10 +202,22 @@ function renderPickStage() {
   const spread = SPREADS[state.mode];
   const word = spread.count > 1 ? t('cardsWord') : t('cardWord');
   els.pickTitle.textContent = `${t('spreadNames')[state.mode]} — ${t('drawPrefix')} ${spread.count} ${word}`;
-  els.pickInstruction.textContent = isTouchDevice() ? t('pickHintTouch') : t('pickHintMouse');
 
+  // Build visible empty placeholder slots right below the spread
+  els.liveDrawnGrid.className = `live-drawn-grid mode-${state.mode}`;
   els.liveDrawnGrid.innerHTML = '';
-  els.liveDrawnGrid.classList.add('hidden');
+  for (let i = 0; i < spread.count; i++) {
+    const posTitle = getPosTitle(state.mode, i);
+    const slot = document.createElement('div');
+    slot.className = 'live-drawn-slot';
+    slot.dataset.slotIndex = i;
+    slot.innerHTML = `
+      <div class="card-pos-label">${posTitle}</div>
+      <div class="live-slot-empty">✦</div>
+    `;
+    els.liveDrawnGrid.appendChild(slot);
+  }
+
   updatePickProgress();
   buildIrregularSpread(els.spreadTrack, state.shuffledDeck, handleMainCardPick);
 }
@@ -234,15 +243,6 @@ function getPosTitle(mode, idx) {
 function updatePickProgress() {
   const spread = SPREADS[state.mode];
   els.pickProgress.textContent = `${state.drawnCards.length} / ${spread.count}`;
-  els.pickSlots.innerHTML = '';
-  spread.positions.forEach((pos, idx) => {
-    const chip = document.createElement('span');
-    const drawn = state.drawnCards[idx];
-    const posTitle = getPosTitle(state.mode, idx);
-    chip.className = `pick-slot${drawn ? ' filled' : ''}`;
-    chip.textContent = drawn ? `${posTitle}: ${drawn.card.name}` : posTitle;
-    els.pickSlots.appendChild(chip);
-  });
 }
 
 function isCardReversed() {
@@ -264,37 +264,32 @@ function handleMainCardPick(card, deckIndex) {
     reversed
   });
 
-  // Immediately show & flip the drawn card right below the spread with its basic meaning
+  // Immediately fill the matching placeholder slot right below the spread
   const posTitle = getPosTitle(state.mode, idx);
-  const { keywords, meaning: tradMeaning } = getCardTrad(card, reversed);
-  els.liveDrawnGrid.classList.remove('hidden');
-  const liveItem = document.createElement('div');
-  liveItem.className = 'live-drawn-item';
-  liveItem.innerHTML = `
-    <div class="card-pos-label">${posTitle}</div>
-    <div class="card-flip-scene">
-      <div class="card-flip-inner">
-        <div class="card-face card-face-back">✦</div>
-        <div class="card-face card-face-front ${reversed ? 'is-reversed' : ''}">
-          <div class="card-roman">${card.roman}</div>
-          <div class="card-art-wrap">${getCardArtSVG(card)}</div>
-          <div class="card-title-bar">${card.name}</div>
+  const slotEl = els.liveDrawnGrid.querySelector(`[data-slot-index="${idx}"]`);
+  if (slotEl) {
+    slotEl.classList.add('is-filled');
+    slotEl.innerHTML = `
+      <div class="card-pos-label">${posTitle}</div>
+      <div class="card-flip-scene">
+        <div class="card-flip-inner">
+          <div class="card-face card-face-back">✦</div>
+          <div class="card-face card-face-front ${reversed ? 'is-reversed' : ''}">
+            <div class="card-roman">${card.roman}</div>
+            <div class="card-art-wrap">${getCardArtSVG(card)}</div>
+            <div class="card-title-bar">${card.name}</div>
+          </div>
         </div>
       </div>
-    </div>
-    <div style="font-size:0.86rem;">
-      <strong>${card.name}</strong>
-      <span class="orientation-tag ${reversed ? 'reversed' : ''}">${reversed ? t('reversed') : t('upright')}</span>
-    </div>
-    <div class="card-keywords" style="justify-content:center;">
-      ${keywords.map((k) => `<span class="kw-chip">${k}</span>`).join('')}
-    </div>
-    <p class="card-trad-meaning" style="font-size:0.8rem;">${tradMeaning}</p>
-  `;
-  els.liveDrawnGrid.appendChild(liveItem);
-  setTimeout(() => {
-    liveItem.querySelector('.card-flip-inner')?.classList.add('is-flipped');
-  }, 60);
+      <div>
+        <strong>${card.name}</strong>
+        <span class="orientation-tag ${reversed ? 'reversed' : ''}">${reversed ? t('reversed') : t('upright')}</span>
+      </div>
+    `;
+    setTimeout(() => {
+      slotEl.querySelector('.card-flip-inner')?.classList.add('is-flipped');
+    }, 60);
+  }
 
   updatePickProgress();
 
