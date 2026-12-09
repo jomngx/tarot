@@ -13,7 +13,7 @@ export const TRANSLATIONS = {
     notConnectedStatus: 'Not Connected',
     rejectedError: 'Rejected: Invalid passcode.',
     signOut: 'Sign Out',
-    newReading: 'New Reading',
+    newReading: '✦ New Spread',
     askTitle: 'Ask the Cards',
     askHint: 'Write your question in any language. Your AI reading will answer in that exact language.',
     questionLabel: 'Your Question',
@@ -94,7 +94,7 @@ export const TRANSLATIONS = {
     notConnectedStatus: 'Chưa Kết Nối',
     rejectedError: 'Từ chối: Sai mật khẩu.',
     signOut: 'Đăng Xuất',
-    newReading: 'Trải Bài Mới',
+    newReading: '✦ Trải Bài Mới',
     askTitle: 'Đặt Câu Hỏi Cho Bộ Bài',
     askHint: 'Viết câu hỏi bằng bất kỳ ngôn ngữ nào. AI sẽ giải bài bằng chính ngôn ngữ đó.',
     questionLabel: 'Câu Hỏi Của Bạn',
@@ -153,7 +153,7 @@ export const TRANSLATIONS = {
     spreadNames: { 1: '1 Lá Đơn', 3: 'Tam Giác Thời Gian', 10: 'Celtic Cross' },
     positions: {
       1: ['Trọng Tâm Câu Trả Lời'],
-      3: ['Quá Khứ & Cội Nguồn', 'Hiện Tại', 'Tương Lai Gần'],
+      3: ['Quá Khứ', 'Hiện Tại', 'Tương Lai'],
       10: [
         '1. Hiện Tại', '2. Thử Thách / Giao Điểm', '3. Nền Tảng Sâu Xa', '4. Quá Khứ Gần', '5. Tiềm Năng Cao Nhất',
         '6. Tương Lai Gần', '7. Tâm Thế Của Bạn', '8. Môi Trường Xung Quanh', '9. Hy Vọng & Lo Âu', '10. Kết Cục Tổng Thể'

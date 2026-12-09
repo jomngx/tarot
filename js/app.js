@@ -29,6 +29,7 @@ const els = {
   accountLabel: document.getElementById('account-label'),
   btnDisconnectAccount: document.getElementById('btn-disconnect-account'),
   btnNewReading: document.getElementById('btn-new-reading'),
+  btnNewReadingBottom: document.getElementById('btn-new-reading-bottom'),
 
   sectionGate: document.getElementById('section-gate'),
   gateForm: document.getElementById('gate-form'),
@@ -150,10 +151,6 @@ function buildIrregularSpread(trackEl, cardsSubset, onPickCard) {
         if (!btn.classList.contains('is-popped')) {
           clearPoppedCard();
           btn.classList.add('is-popped');
-          const pill = document.createElement('span');
-          pill.className = 'pop-confirm-pill';
-          pill.textContent = t('tapAgain');
-          btn.appendChild(pill);
           state.poppedCardEl = btn;
           return;
         }
@@ -171,8 +168,6 @@ function buildIrregularSpread(trackEl, cardsSubset, onPickCard) {
 function clearPoppedCard() {
   if (state.poppedCardEl) {
     state.poppedCardEl.classList.remove('is-popped');
-    const pill = state.poppedCardEl.querySelector('.pop-confirm-pill');
-    if (pill) pill.remove();
     state.poppedCardEl = null;
   }
 }
@@ -253,8 +248,10 @@ function handleMainCardPick(card, deckIndex) {
     reversed
   });
 
-  // Immediately show & flip the drawn card right below the spread
+  // Immediately show & flip the drawn card right below the spread with its basic meaning
   const posTitle = getPosTitle(state.mode, idx);
+  const keywords = reversed ? card.reversedKeywords : card.uprightKeywords;
+  const tradMeaning = reversed ? card.reversedMeaning : card.uprightMeaning;
   els.liveDrawnGrid.classList.remove('hidden');
   const liveItem = document.createElement('div');
   liveItem.className = 'live-drawn-item';
@@ -270,10 +267,14 @@ function handleMainCardPick(card, deckIndex) {
         </div>
       </div>
     </div>
-    <div style="font-size:0.82rem;">
+    <div style="font-size:0.86rem;">
       <strong>${card.name}</strong>
       <span class="orientation-tag ${reversed ? 'reversed' : ''}">${reversed ? t('reversed') : t('upright')}</span>
     </div>
+    <div class="card-keywords" style="justify-content:center;">
+      ${keywords.map((k) => `<span class="kw-chip">${k}</span>`).join('')}
+    </div>
+    <p class="card-trad-meaning" style="font-size:0.8rem;">${tradMeaning}</p>
   `;
   els.liveDrawnGrid.appendChild(liveItem);
   setTimeout(() => {
@@ -520,6 +521,12 @@ els.btnStartClarifier.addEventListener('click', startClarifierPick);
 
 els.btnNewReading.addEventListener('click', () => {
   showSection('ask');
+  els.questionInput.focus();
+});
+
+els.btnNewReadingBottom.addEventListener('click', () => {
+  showSection('ask');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
   els.questionInput.focus();
 });
 
