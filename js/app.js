@@ -480,9 +480,19 @@ els.btnNewReading.addEventListener('click', () => {
 });
 
 // --- Boot ---
-applyLanguage();
-if (getSavedAccount()) {
-  showSection('ask');
-} else {
+(async function init() {
+  applyLanguage();
+  const saved = getSavedAccount();
+  if (saved) {
+    try {
+      await verifyPasscode(saved.workerUrl, saved.passcode);
+      refreshStatusUI();
+      showSection('ask');
+      return;
+    } catch {
+      clearAccount();
+      refreshStatusUI();
+    }
+  }
   showSection('gate');
-}
+})();
