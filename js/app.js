@@ -27,6 +27,8 @@ const els = {
   btnLang: document.getElementById('btn-lang'),
   btnNewReading: document.getElementById('btn-new-reading'),
   btnNewReadingBottom: document.getElementById('btn-new-reading-bottom'),
+  footerDevStatus: document.getElementById('footer-dev-status'),
+  btnDisconnectAccount: document.getElementById('btn-disconnect-account'),
 
   sectionGate: document.getElementById('section-gate'),
   gateForm: document.getElementById('gate-form'),
@@ -112,8 +114,12 @@ function showSection(name) {
 }
 
 function refreshStatusUI() {
+  const connected = Boolean(getSavedAccount());
   if (els.readingProviderBadge) {
     els.readingProviderBadge.textContent = t('connectedStatus');
+  }
+  if (els.footerDevStatus) {
+    els.footerDevStatus.classList.toggle('hidden', !connected);
   }
 }
 
@@ -475,7 +481,12 @@ els.gateForm.addEventListener('submit', async (e) => {
   }
 });
 
-// Sign-out button removed from header for dead-simple UI
+els.btnDisconnectAccount?.addEventListener('click', () => {
+  clearAccount();
+  refreshStatusUI();
+  showSection('gate');
+  els.passcodeInput.focus();
+});
 
 els.modeCards.forEach((btn) => {
   btn.addEventListener('click', () => {

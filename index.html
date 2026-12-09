@@ -199,6 +199,12 @@
 
   <footer class="footer">
     <p data-i18n="footerText">Open-source Tarot Web App · Runs 100% in your browser · Hosted on GitHub Pages</p>
+    <div id="footer-dev-status" class="footer-dev hidden">
+      <span class="status-dot connected" aria-hidden="true"></span>
+      <span id="account-label" data-i18n="connectedStatus">Connected</span>
+      <span>·</span>
+      <button id="btn-disconnect-account" class="footer-link-btn" type="button" data-i18n="signOut">Sign Out</button>
+    </div>
   </footer>
 
   <script type="module" src="js/app.js"></script>
