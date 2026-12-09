@@ -74,7 +74,8 @@ const els = {
   apikeyInput: document.getElementById('apikey-input'),
   accountError: document.getElementById('account-error'),
   btnDisconnectAccount: document.getElementById('btn-disconnect-account'),
-  btnSaveAccount: document.getElementById('btn-save-account')
+  btnSaveAccount: document.getElementById('btn-save-account'),
+  btnSkipAI: document.getElementById('btn-skip-ai')
 };
 
 function isTouchDevice() {
@@ -214,12 +215,6 @@ async function startShuffleAndPick() {
     return;
   }
 
-  if (!getSavedAccount()) {
-    state.pendingActionAfterAuth = () => startShuffleAndPick();
-    openAccountModal('Please connect your AI account (OpenRouter, Gemini, or OpenAI) to begin.');
-    return;
-  }
-
   state.question = question;
   state.allowReversed = els.toggleReversed.checked;
   state.drawnCards = [];
@@ -316,7 +311,7 @@ function createCardElement(item, posTitle, idx) {
       ${keywords.map((k) => `<span class="kw-chip">${k}</span>`).join('')}
     </div>
     <p class="card-trad-meaning">${tradMeaning}</p>
-    <p class="card-ai-meaning" data-ai-card="${idx}"><em>Awaiting AI interpretation...</em></p>
+    <p class="card-ai-meaning ${getSavedAccount() ? '' : 'hidden'}" data-ai-card="${idx}"><em>Awaiting AI interpretation...</em></p>
   `;
 
   // Staggered 3D flip reveal
@@ -347,6 +342,31 @@ async function revealReading() {
 async function runAIReading() {
   const spread = SPREADS[state.mode];
   els.btnRetryAI.classList.add('hidden');
+
+  if (!getSavedAccount()) {
+    const summaryLines = state.drawnCards.map((item, idx) => {
+      const pos = spread.positions[idx]?.title || `Card ${idx + 1}`;
+      const orient = item.reversed ? 'Reversed' : 'Upright';
+      const meaning = item.reversed ? item.card.reversedMeaning : item.card.uprightMeaning;
+      return `• ${pos} — ${item.card.name} (${orient}): ${meaning}`;
+    }).join('\n');
+
+    els.synthesisBody.innerHTML = `
+      <p style="margin-top:0;"><strong>Classic Deck Summary</strong> (no AI account connected):</p>
+      <div style="white-space:pre-line;color:var(--text-muted);margin-bottom:16px;">${summaryLines}</div>
+      <button id="btn-connect-for-reading" class="btn-primary" type="button">✦ Connect AI Account for Personalized Reading</button>
+    `;
+    document.getElementById('btn-connect-for-reading')?.addEventListener('click', () => {
+      state.pendingActionAfterAuth = () => {
+        els.drawnCardsGrid.querySelectorAll('.card-ai-meaning').forEach((el) => el.classList.remove('hidden'));
+        runAIReading();
+      };
+      openAccountModal();
+    });
+    return;
+  }
+
+  els.drawnCardsGrid.querySelectorAll('.card-ai-meaning').forEach((el) => el.classList.remove('hidden'));
   els.synthesisBody.innerHTML = `
     <div class="ai-loading">
       <span class="spinner"></span>
@@ -385,10 +405,6 @@ function startClarifierPick() {
   if (!cQuestion) {
     els.clarifierInput.focus();
     els.clarifierInput.placeholder = 'Enter a clarifier question first...';
-    return;
-  }
-  if (!getSavedAccount()) {
-    openAccountModal('Please connect your AI account to interpret your clarifier card.');
     return;
   }
 
@@ -452,6 +468,12 @@ async function renderClarifierResult(cQuestion, card, reversed) {
   state.clarifiers.push({ question: cQuestion, card, reversed });
 
   const bodyEl = itemEl.querySelector('[data-clarifier-body]');
+  if (!getSavedAccount()) {
+    const trad = reversed ? card.reversedMeaning : card.uprightMeaning;
+    bodyEl.textContent = `Classic Meaning: ${trad} (Connect an AI account anytime for a tailored answer to your clarifier question.)`;
+    return;
+  }
+
   try {
     const res = await generateClarifierReading({
       originalQuestion: state.question,
@@ -535,6 +557,11 @@ els.btnSaveAccount.addEventListener('click', () => {
 els.btnDisconnectAccount.addEventListener('click', () => {
   clearAccount();
   refreshAccountUI();
+  closeAccountModal();
+});
+
+els.btnSkipAI.addEventListener('click', () => {
+  state.pendingActionAfterAuth = null;
   closeAccountModal();
 });
 
