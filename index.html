@@ -112,26 +112,20 @@
     <!-- STEP 3: INTERACTIVE IRREGULAR SPREAD PICKER -->
     <section id="section-pick" class="panel pick-panel hidden">
       <div class="pick-header">
-        <div>
-          <h2 id="pick-title">Choose Your Cards</h2>
-          <p id="pick-instruction" class="hint"></p>
-        </div>
+        <h2 id="pick-title" class="pick-title-one-line">Choose Your Cards</h2>
         <div class="pick-counter">
           <span id="pick-progress">0 / 3</span>
           <button id="btn-reshuffle" class="btn-ghost-sm" type="button" data-i18n="reshuffle">Reshuffle</button>
         </div>
       </div>
 
-      <!-- Slots preview -->
-      <div id="pick-slots" class="pick-slots"></div>
-
       <!-- Horizontal irregular fanned spread -->
       <div class="spread-viewport" id="spread-viewport">
         <div class="spread-track" id="spread-track"></div>
       </div>
 
-      <!-- Live drawn cards preview right below the spread -->
-      <div id="live-drawn-grid" class="live-drawn-grid hidden"></div>
+      <!-- Live drawn card slots right below the spread (visible empty placeholders) -->
+      <div id="live-drawn-grid" class="live-drawn-grid"></div>
     </section>
 
     <!-- STEP 4: READING RESULTS + CARD MEANINGS + CLARIFIER -->
