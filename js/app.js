@@ -440,7 +440,7 @@ els.gateForm.addEventListener('submit', async (e) => {
   els.btnUnlock.textContent = '...';
   try {
     await verifyPasscode(workerUrl, passcode);
-    saveAccount({ provider: 'passcode', workerUrl, passcode, model: 'gemini-2.5-flash' });
+    saveAccount({ provider: 'passcode', workerUrl, passcode, model: 'gemini-flash-latest' });
     els.passcodeInput.value = '';
     refreshStatusUI();
     showSection('ask');

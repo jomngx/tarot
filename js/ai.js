@@ -11,17 +11,16 @@ export const PROVIDERS = {
   passcode: {
     id: 'passcode',
     name: 'Family Passcode',
-    defaultModel: 'gemini-2.5-flash',
-    models: [{ id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Family)' }]
+    defaultModel: 'gemini-flash-latest',
+    models: [{ id: 'gemini-flash-latest', label: 'Gemini Flash Latest (Free Tier)' }]
   },
   gemini: {
     id: 'gemini',
     name: 'Google Gemini',
-    defaultModel: 'gemini-2.5-flash',
+    defaultModel: 'gemini-flash-latest',
     models: [
-      { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Fast & Free Tier)' },
-      { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
-      { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash' }
+      { id: 'gemini-flash-latest', label: 'Gemini Flash Latest (Free Tier)' },
+      { id: 'gemini-pro-latest', label: 'Gemini Pro Latest' }
     ]
   },
   openai: {
