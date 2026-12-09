@@ -297,10 +297,7 @@ function createCardElement(item, posTitle, idx) {
   const tilt = ((idx % 3) - 1) * 0.4;
   wrapper.style.setProperty('--card-tilt', `${tilt}deg`);
 
-  const keywords = reversed ? card.reversedKeywords : card.uprightKeywords;
-  const tradMeaning = reversed ? card.reversedMeaning : card.uprightMeaning;
   const arcanaText = t('arcanaLabel')[card.arcana] || card.arcana;
-  const showEnglishTrad = state.lang === 'en';
 
   wrapper.innerHTML = `
     <div class="card-pos-label">${posTitle}</div>
@@ -318,13 +315,6 @@ function createCardElement(item, posTitle, idx) {
       <strong>${card.name}</strong>
       <span class="orientation-tag ${reversed ? 'reversed' : ''}">${reversed ? t('reversed') : t('upright')}</span>
     </div>
-    ${showEnglishTrad ? `
-      <div class="card-keywords">
-        ${keywords.map((k) => `<span class="kw-chip">${k}</span>`).join('')}
-      </div>
-      <p class="card-trad-meaning">${tradMeaning}</p>
-    ` : ''}
-    <p class="card-ai-meaning" data-ai-card="${idx}"><em>${t('awaitingAI')}</em></p>
   `;
 
   setTimeout(() => {
@@ -368,15 +358,6 @@ async function runAIReading() {
       spread,
       drawnCards: state.drawnCards
     });
-
-    if (Array.isArray(result.cards)) {
-      result.cards.forEach((c) => {
-        const el = els.drawnCardsGrid.querySelector(`[data-ai-card="${c.index}"]`);
-        if (el && c.interpretation) {
-          el.textContent = c.interpretation;
-        }
-      });
-    }
     els.synthesisBody.textContent = result.readingSummary || '';
   } catch (err) {
     els.synthesisBody.innerHTML = `<div class="error-banner">${err.message}</div>`;

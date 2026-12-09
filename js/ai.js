@@ -164,15 +164,13 @@ function safeParseJSON(raw) {
 }
 
 export async function generateTarotReading({ question, spread, drawnCards }) {
-  const systemPrompt = `You are a wise, empathetic, and deeply perceptive Tarot reader.
-CRITICAL LANGUAGE RULE: Detect the language of the user's question and write ALL interpretations and summaries strictly in that exact same language (for example, if the question is in Vietnamese, respond in natural, poetic Vietnamese; if English, English; etc.).
+  const systemPrompt = `You are a gifted, deeply intuitive, and articulate Tarot reader with a warm, literary voice.
+CRITICAL LANGUAGE RULE: Detect the language of the user's question and write the entire reading strictly in that exact same language (if Vietnamese, write rich, natural, poetic yet clear Vietnamese; if English, write lyrical, grounded English; etc.).
+Keep Tarot card names in their traditional English names (e.g., "The Hierophant", "Nine of Wands").
 Return valid JSON only with this exact shape:
 {
   "detectedLanguage": "language name",
-  "cards": [
-    { "index": 0, "interpretation": "2-4 sentences interpreting this specific card in its spread position and upright/reversed orientation, directly tied to the user's question." }
-  ],
-  "readingSummary": "A cohesive, insightful 2-3 paragraph synthesis weaving all drawn cards together to directly answer the user's question with clarity, nuance, and grounded guidance."
+  "readingSummary": "A single cohesive, well-crafted reading of 3-4 flowing paragraphs. Open by framing the heart of the question, weave each drawn card and its position (Past/Present/Future or Celtic Cross) naturally into a connected narrative, and close with clear, compassionate, actionable wisdom."
 }`;
 
   const cardsPayload = drawnCards.map((item, idx) => ({
