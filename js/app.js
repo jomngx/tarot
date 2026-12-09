@@ -1,4 +1,5 @@
 import { FULL_DECK } from './deck.js';
+import { DECK_VI } from './deck_vi.js';
 import { SPREADS, getCardArtSVG } from './spreads.js';
 import { fisherYatesShuffle, playShuffleAnimation } from './shuffle.js';
 import { TRANSLATIONS, getSavedLang, saveLang } from './i18n.js';
@@ -212,6 +213,20 @@ function renderPickStage() {
   buildIrregularSpread(els.spreadTrack, state.shuffledDeck, handleMainCardPick);
 }
 
+function getCardTrad(card, reversed) {
+  if (state.lang === 'vi' && DECK_VI[card.id]) {
+    const vi = DECK_VI[card.id];
+    return {
+      keywords: reversed ? vi.rev : vi.up,
+      meaning: reversed ? vi.r : vi.u
+    };
+  }
+  return {
+    keywords: reversed ? card.reversedKeywords : card.uprightKeywords,
+    meaning: reversed ? card.reversedMeaning : card.uprightMeaning
+  };
+}
+
 function getPosTitle(mode, idx) {
   return TRANSLATIONS[state.lang]?.positions?.[mode]?.[idx] || SPREADS[mode]?.positions?.[idx]?.title || `${t('cardWord')} ${idx + 1}`;
 }
@@ -251,8 +266,7 @@ function handleMainCardPick(card, deckIndex) {
 
   // Immediately show & flip the drawn card right below the spread with its basic meaning
   const posTitle = getPosTitle(state.mode, idx);
-  const keywords = reversed ? card.reversedKeywords : card.uprightKeywords;
-  const tradMeaning = reversed ? card.reversedMeaning : card.uprightMeaning;
+  const { keywords, meaning: tradMeaning } = getCardTrad(card, reversed);
   els.liveDrawnGrid.classList.remove('hidden');
   const liveItem = document.createElement('div');
   liveItem.className = 'live-drawn-item';

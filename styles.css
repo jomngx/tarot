@@ -597,13 +597,18 @@ select:focus {
 }
 
 .live-drawn-item .card-flip-scene {
-  width: 104px;
-  height: 164px;
+  width: 112px;
+  height: 176px;
   margin: 0 auto;
 }
 
 .live-drawn-item .card-art-svg {
-  height: 94px;
+  height: 84px;
+}
+
+.live-drawn-item .card-title-bar {
+  font-size: 0.68rem;
+  line-height: 1.2;
 }
 
 @keyframes fadeSlideUp {
