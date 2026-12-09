@@ -1,9 +1,19 @@
-// Client-side AI Account Manager & Tarot Reading Engine (Gemini & OpenAI GPT only)
-// All credentials stay strictly in the user's browser (localStorage).
+// Client-side AI Account Manager & Tarot Reading Engine
+// Supports:
+// 1. Family Passcode (calls your private Cloudflare Worker; API key & passcode stay secret in Cloudflare)
+// 2. Direct Google Gemini or OpenAI (ChatGPT) API key (stored strictly in browser localStorage)
+
+import { WORKER_URL } from './config.js';
 
 const STORAGE_KEY = 'arcana_ai_account_v1';
 
 export const PROVIDERS = {
+  passcode: {
+    id: 'passcode',
+    name: 'Family Passcode',
+    defaultModel: 'gemini-2.5-flash',
+    models: [{ id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Family)' }]
+  },
   gemini: {
     id: 'gemini',
     name: 'Google Gemini',
@@ -26,12 +36,18 @@ export const PROVIDERS = {
   }
 };
 
+export function getDefaultWorkerUrl() {
+  return WORKER_URL;
+}
+
 export function getSavedAccount() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || !PROVIDERS[parsed.provider] || !parsed.apiKey) return null;
+    if (!parsed || !PROVIDERS[parsed.provider]) return null;
+    if (parsed.provider === 'passcode' && !parsed.passcode) return null;
+    if (parsed.provider !== 'passcode' && !parsed.apiKey) return null;
     return parsed;
   } catch {
     return null;
@@ -52,7 +68,25 @@ async function callAI(systemPrompt, userPrompt) {
     throw new Error('AUTH_REQUIRED');
   }
 
-  const { provider, apiKey, model } = account;
+  const { provider, apiKey, model, passcode, workerUrl } = account;
+
+  if (provider === 'passcode') {
+    const targetWorker = (workerUrl || WORKER_URL || '').trim();
+    if (!targetWorker) {
+      throw new Error('Worker URL is not configured yet.');
+    }
+    const res = await fetch(targetWorker, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode, systemPrompt, userPrompt })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.error || `Worker error (${res.status})`);
+    }
+    if (!data?.text) throw new Error('Empty response from Worker.');
+    return data.text;
+  }
 
   if (provider === 'gemini') {
     const targetModel = model || PROVIDERS.gemini.defaultModel;

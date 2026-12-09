@@ -4,6 +4,7 @@ import { fisherYatesShuffle, playShuffleAnimation } from './shuffle.js';
 import { TRANSLATIONS, getSavedLang, saveLang } from './i18n.js';
 import {
   PROVIDERS,
+  getDefaultWorkerUrl,
   getSavedAccount,
   saveAccount,
   clearAccount,
@@ -67,6 +68,11 @@ const els = {
   modalAccount: document.getElementById('modal-account'),
   btnCloseModal: document.getElementById('btn-close-modal'),
   providerSelect: document.getElementById('provider-select'),
+  passcodeFields: document.getElementById('passcode-fields'),
+  workerUrlField: document.getElementById('worker-url-field'),
+  workerUrlInput: document.getElementById('worker-url-input'),
+  passcodeInput: document.getElementById('passcode-input'),
+  apikeyFields: document.getElementById('apikey-fields'),
   modelSelect: document.getElementById('model-select'),
   apikeyInput: document.getElementById('apikey-input'),
   accountError: document.getElementById('account-error'),
@@ -88,6 +94,7 @@ function applyLanguage() {
   els.questionInput.placeholder = t('questionPlaceholder');
   els.clarifierInput.placeholder = t('clarifierPlaceholder');
   els.apikeyInput.placeholder = t('apiKeyPlaceholder');
+  els.passcodeInput.placeholder = t('passcodePlaceholder');
 
   document.querySelectorAll('[data-lang-opt]').forEach((el) => {
     el.classList.toggle('active', el.getAttribute('data-lang-opt') === state.lang);
@@ -120,9 +127,14 @@ function refreshAccountUI() {
   const account = getSavedAccount();
   if (account) {
     els.accountDot.classList.add('connected');
-    const provName = account.provider === 'openai' ? 'GPT' : 'Gemini';
-    els.accountLabel.textContent = `${provName} · ${account.model}`;
-    els.readingProviderBadge.textContent = `${provName}: ${account.model}`;
+    if (account.provider === 'passcode') {
+      els.accountLabel.textContent = 'Family AI · Connected';
+      els.readingProviderBadge.textContent = 'Family AI (Gemini)';
+    } else {
+      const provName = account.provider === 'openai' ? 'GPT' : 'Gemini';
+      els.accountLabel.textContent = `${provName} · ${account.model}`;
+      els.readingProviderBadge.textContent = `${provName}: ${account.model}`;
+    }
     els.btnDisconnectAccount.classList.remove('hidden');
   } else {
     els.accountDot.classList.remove('connected');
@@ -133,6 +145,14 @@ function refreshAccountUI() {
 }
 
 function populateModelOptions(providerId, selectedModel) {
+  const isPasscode = providerId === 'passcode';
+  els.passcodeFields.classList.toggle('hidden', !isPasscode);
+  els.apikeyFields.classList.toggle('hidden', isPasscode);
+  if (isPasscode) {
+    // Hide Worker URL input automatically if hardcoded in js/config.js
+    els.workerUrlField.classList.toggle('hidden', Boolean(getDefaultWorkerUrl()));
+    return;
+  }
   const prov = PROVIDERS[providerId] || PROVIDERS.gemini;
   els.modelSelect.innerHTML = '';
   prov.models.forEach((m) => {
@@ -146,9 +166,11 @@ function populateModelOptions(providerId, selectedModel) {
 
 function openAccountModal(errorMsg = '') {
   const account = getSavedAccount();
-  const providerId = account?.provider || 'gemini';
+  const providerId = account?.provider || 'passcode';
   els.providerSelect.value = providerId;
   populateModelOptions(providerId, account?.model);
+  els.workerUrlInput.value = account?.workerUrl || getDefaultWorkerUrl() || '';
+  els.passcodeInput.value = account?.passcode || '';
   els.apikeyInput.value = account?.apiKey || '';
   if (errorMsg) {
     els.accountError.textContent = errorMsg;
@@ -532,16 +554,32 @@ els.providerSelect.addEventListener('change', () => {
 
 els.btnSaveAccount.addEventListener('click', () => {
   const provider = els.providerSelect.value;
-  const apiKey = els.apikeyInput.value.trim();
-  const model = els.modelSelect.value;
 
-  if (!apiKey) {
-    els.accountError.textContent = t('apiKeyMissing');
-    els.accountError.classList.remove('hidden');
-    return;
+  if (provider === 'passcode') {
+    const workerUrl = (els.workerUrlInput.value.trim() || getDefaultWorkerUrl()).trim();
+    const passcode = els.passcodeInput.value.trim();
+    if (!workerUrl) {
+      els.accountError.textContent = t('workerUrlMissing');
+      els.accountError.classList.remove('hidden');
+      return;
+    }
+    if (!passcode) {
+      els.accountError.textContent = t('passcodeMissing');
+      els.accountError.classList.remove('hidden');
+      return;
+    }
+    saveAccount({ provider, workerUrl, passcode, model: 'gemini-2.5-flash' });
+  } else {
+    const apiKey = els.apikeyInput.value.trim();
+    const model = els.modelSelect.value;
+    if (!apiKey) {
+      els.accountError.textContent = t('apiKeyMissing');
+      els.accountError.classList.remove('hidden');
+      return;
+    }
+    saveAccount({ provider, apiKey, model });
   }
 
-  saveAccount({ provider, apiKey, model });
   refreshAccountUI();
   closeAccountModal();
 

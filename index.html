@@ -196,21 +196,35 @@
       </p>
 
       <div class="field">
-        <label for="provider-select" data-i18n="providerLabel">AI Provider</label>
+        <label for="provider-select" data-i18n="providerLabel">Connection Mode</label>
         <select id="provider-select">
-          <option value="gemini">Google Gemini (Free tier at aistudio.google.com)</option>
-          <option value="openai">OpenAI (ChatGPT API)</option>
+          <option value="passcode">Family Passcode (Free Gemini · No API Key)</option>
+          <option value="gemini">Google Gemini (Own API Key)</option>
+          <option value="openai">OpenAI / ChatGPT (Own API Key)</option>
         </select>
       </div>
 
-      <div class="field">
-        <label for="model-select" data-i18n="modelLabel">Model</label>
-        <select id="model-select"></select>
+      <div id="passcode-fields">
+        <div class="field" id="worker-url-field">
+          <label for="worker-url-input" data-i18n="workerUrlLabel">Cloudflare Worker URL</label>
+          <input type="url" id="worker-url-input" placeholder="https://arcana-tarot.yourname.workers.dev" />
+        </div>
+        <div class="field">
+          <label for="passcode-input" data-i18n="passcodeLabel">Family Passcode</label>
+          <input type="password" id="passcode-input" placeholder="Enter family passcode..." autocomplete="off" />
+        </div>
       </div>
 
-      <div class="field">
-        <label for="apikey-input" data-i18n="apiKeyLabel">API Key</label>
-        <input type="password" id="apikey-input" placeholder="Paste your API key..." autocomplete="off" />
+      <div id="apikey-fields" class="hidden">
+        <div class="field">
+          <label for="model-select" data-i18n="modelLabel">Model</label>
+          <select id="model-select"></select>
+        </div>
+
+        <div class="field">
+          <label for="apikey-input" data-i18n="apiKeyLabel">API Key</label>
+          <input type="password" id="apikey-input" placeholder="Paste your API key..." autocomplete="off" />
+        </div>
       </div>
 
       <div id="account-error" class="error-banner hidden"></div>
