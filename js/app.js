@@ -25,9 +25,6 @@ const state = {
 
 const els = {
   btnLang: document.getElementById('btn-lang'),
-  accountDot: document.getElementById('account-dot'),
-  accountLabel: document.getElementById('account-label'),
-  btnDisconnectAccount: document.getElementById('btn-disconnect-account'),
   btnNewReading: document.getElementById('btn-new-reading'),
   btnNewReadingBottom: document.getElementById('btn-new-reading-bottom'),
 
@@ -115,11 +112,9 @@ function showSection(name) {
 }
 
 function refreshStatusUI() {
-  const connected = Boolean(getSavedAccount());
-  els.accountDot.classList.toggle('connected', connected);
-  els.accountLabel.textContent = connected ? t('connectedStatus') : t('notConnectedStatus');
-  els.readingProviderBadge.textContent = t('connectedStatus');
-  els.btnDisconnectAccount.classList.toggle('hidden', !connected);
+  if (els.readingProviderBadge) {
+    els.readingProviderBadge.textContent = t('connectedStatus');
+  }
 }
 
 // --- Spread Builder ---
@@ -480,12 +475,7 @@ els.gateForm.addEventListener('submit', async (e) => {
   }
 });
 
-els.btnDisconnectAccount.addEventListener('click', () => {
-  clearAccount();
-  refreshStatusUI();
-  showSection('gate');
-  els.passcodeInput.focus();
-});
+// Sign-out button removed from header for dead-simple UI
 
 els.modeCards.forEach((btn) => {
   btn.addEventListener('click', () => {
