@@ -347,6 +347,7 @@ async function revealReading() {
   const word = spread.count > 1 ? t('cardsWord') : t('cardWord');
   els.readingModeBadge.textContent = `${t('spreadNames')[state.mode]} (${spread.count} ${word})`;
   els.readingQuestionDisplay.textContent = `“${state.question}”`;
+  els.drawnCardsGrid.className = `drawn-cards-grid mode-${state.mode}`;
   els.drawnCardsGrid.innerHTML = '';
 
   state.drawnCards.forEach((item, idx) => {

@@ -657,13 +657,26 @@ select:focus {
 .drawn-cards-grid {
   display: flex;
   flex-direction: row;
-  gap: 16px;
+  gap: 14px;
   overflow-x: auto;
   padding: 6px 4px 14px;
   margin-bottom: 20px;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
   scrollbar-color: var(--gold) transparent;
+}
+
+.drawn-cards-grid.mode-1 {
+  justify-content: center;
+  overflow-x: visible;
+}
+
+.drawn-cards-grid.mode-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  overflow-x: visible;
+  padding: 4px 0 12px;
 }
 
 .drawn-card-item {
@@ -679,6 +692,53 @@ select:focus {
   gap: 10px;
   box-shadow: var(--shadow-card);
   transform: rotate(var(--card-tilt, 0deg));
+}
+
+.drawn-cards-grid.mode-3 .drawn-card-item {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 6px;
+  gap: 7px;
+  border-radius: 12px;
+}
+
+.drawn-cards-grid.mode-3 .card-pos-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+}
+
+.drawn-cards-grid.mode-3 .card-flip-scene {
+  width: 100%;
+  max-width: 136px;
+  height: auto;
+  aspect-ratio: 5 / 8;
+}
+
+.drawn-cards-grid.mode-3 .card-art-svg {
+  height: auto;
+  max-height: 100%;
+}
+
+.drawn-cards-grid.mode-3 .card-roman {
+  font-size: 0.6rem;
+}
+
+.drawn-cards-grid.mode-3 .card-title-bar {
+  font-size: 0.64rem;
+  line-height: 1.15;
+  padding-top: 4px;
+}
+
+.drawn-cards-grid.mode-3 strong {
+  font-size: 0.78rem;
+  line-height: 1.2;
+  display: block;
+}
+
+.drawn-cards-grid.mode-3 .orientation-tag {
+  margin-left: 0;
+  margin-top: 3px;
+  font-size: 0.64rem;
 }
 
 .card-pos-label {
